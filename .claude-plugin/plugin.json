@@ -1,6 +1,6 @@
 {
   "name": "buddies",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": { "name": "Execution Associates" },
   "license": "UNLICENSED",
   "description": "Pick one of eleven buddies beside the Claude Code prompt. Use /buddies list to see the roster. Haiku writes occasional in-character comments.",
