@@ -22,19 +22,21 @@ Start Claude and run `/buddies list`. Pick a name or number, for example `/buddi
 
 | | Buddy | Pick | Reaction |
 | --- | --- | --- | --- |
-| ![Towelie](assets/towelie.png) | Towelie | `/buddies towelie` | A lighter sparks and catches. |
+| ![Towelie](assets/towelie.png) | Towelie | `/buddies towelie` | Blinks slowly and breaks into a laugh. |
 | ![PC Principal](assets/pc-principal.png) | PC Principal | `/buddies pc` | Lowers the shades, shouts and occasionally dances. |
-| ![Randy](assets/randy.png) | Randy Marsh | `/buddies randy` | Beer foams over the rim. |
-| ![Rick](assets/rick.png) | Rick Sanchez | `/buddies rick` | A green portal opens and collapses. |
-| ![Morty](assets/morty.png) | Morty Smith | `/buddies morty` | Homework bursts out of a backpack. |
+| ![Randy](assets/randy.png) | Randy Marsh | `/buddies randy` | Glances around and shouts twice. |
+| ![Rick](assets/rick.png) | Rick Sanchez | `/buddies rick` | Interrupts a smirk with a quick rant. |
+| ![Morty](assets/morty.png) | Morty Smith | `/buddies morty` | Stammers and opens wide in alarm. |
 | ![Sahur](assets/sahur.png) | Tung Tung Tung Sahur | `/buddies sahur` | Three knocks on a wooden slit drum. |
-| ![SpongeBob](assets/spongebob.png) | SpongeBob | `/buddies spongebob` | A spatula flips a patty. |
-| ![Squidward](assets/squidward.png) | Squidward | `/buddies squidward` | A clarinet plays a short phrase. |
+| ![SpongeBob](assets/spongebob.png) | SpongeBob | `/buddies spongebob` | Laughs and ends on a grin. |
+| ![Squidward](assets/squidward.png) | Squidward | `/buddies squidward` | Pauses mid-complaint before yelling. |
 | ![Plankton](assets/plankton.png) | Plankton | `/buddies plankton` | A flask bubbles over. |
-| ![Patrick](assets/patrick.png) | Patrick Star | `/buddies patrick` | A rock lifts to reveal a sock. |
-| ![Gary](assets/gary.png) | Gary | `/buddies gary` | Food rains into a bowl. |
+| ![Patrick](assets/patrick.png) | Patrick Star | `/buddies patrick` | Looks both ways and laughs. |
+| ![Gary](assets/gary.png) | Gary | `/buddies gary` | Raises the eyestalks, then gives a sleepy blink. |
 
-PC Principal has character animation. The other portraits briefly give way to animated objects. All artwork plays locally, without audio. `tum`, `tung`, `snail`, `towlie`, full names and roster numbers work too. `/park` and `/portal` are aliases of `/buddies`.
+The eight expressive portraits blink or glance around while idle and react when a quip appears. `/buddies react` previews all six expressions for the selected portrait, even in still mode. Each short animation returns to the original portrait. All artwork plays locally, without audio.
+
+`tum`, `tung`, `snail`, `towlie`, full names and roster numbers work too. `/park` and `/portal` are aliases of `/buddies`.
 
 ## Controls
 

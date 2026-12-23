@@ -1,5 +1,5 @@
 import type { EngineInterface, Register, Timer } from 'claude-code'
-import { buddies, choose, defaults, help, menu, reactions } from './buddies'
+import { buddies, choose, defaults, help, menu, propFor } from './buddies'
 import { makePicker, promptTopic, toolTopic } from './lines'
 import type { Topic } from './profile'
 import { currentFrame, play, reset, stop, type Player } from './playback'
@@ -101,14 +101,18 @@ async function deliver(
     await $.state.set(caption, (last + offset) % count)
   })
   chat.followUp = false
-  if (value.buddy === 'pc' && !value.still && chat.player.current === undefined) {
-    const move =
-      topic === 'recovered' || topic === 'done'
-        ? 'dance'
-        : topic === 'failedTest' || topic === 'error' || text.includes('PA*')
-          ? 'yell'
-          : 'look'
-    await play($, chat.player, move)
+  if (!value.still && chat.visible && chat.player.current === undefined && !propFor[value.buddy]) {
+    if (value.buddy === 'pc') {
+      const move =
+        topic === 'recovered' || topic === 'done'
+          ? 'dance'
+          : topic === 'failedTest' || topic === 'error' || text.includes('PA*')
+            ? 'yell'
+            : 'look'
+      await play($, chat.player, 'pc', move)
+    } else {
+      await play($, chat.player, value.buddy, 'talk')
+    }
   }
   return text
 }
@@ -132,9 +136,11 @@ function watchIdle($: EngineInterface, chat: Chatter) {
     if (value.still) return
     const roll = Math.random()
     if (value.buddy === 'pc') {
-      await play($, chat.player, roll < 0.17 ? 'dance' : roll < 0.38 ? 'yell' : 'look')
-    } else if (roll < 0.55) {
-      await play($, chat.player, reactions[value.buddy])
+      await play($, chat.player, 'pc', roll < 0.17 ? 'dance' : roll < 0.38 ? 'yell' : 'look')
+    } else if (propFor[value.buddy]) {
+      if (roll < 0.55) await play($, chat.player, value.buddy, 'react')
+    } else {
+      await play($, chat.player, value.buddy, roll < 0.4 ? 'blink' : 'look')
     }
   })
 }
@@ -243,7 +249,7 @@ async function begin($: EngineInterface, chat: Chatter, selection: Selection) {
 
 export const register: Register = (on, options) => {
   const selection: Selection = { portraits: new Map(), pinned: false, commands: 0 }
-  const player: Player = { serial: 0 }
+  const player: Player = { serial: 0, faces: new Map() }
   const chat: Chatter = {
     interactive: false,
     nextAt: 0,
@@ -309,7 +315,7 @@ export const register: Register = (on, options) => {
     }
     if (args === 'react') {
       if (value.hidden) return display('Buddy hidden. Use /buddies on first.')
-      const played = await play($, player, reactions[value.buddy])
+      const played = await play($, player, value.buddy, value.buddy === 'pc' ? 'look' : 'react')
       return display(played ? `${buddies[value.buddy].name}  ·  Reaction` : 'Reaction unavailable.')
     }
     const show = args === 'dance' || args === 'pose' || args === 'look' || args === 'yell'
@@ -323,7 +329,7 @@ export const register: Register = (on, options) => {
     if (!saved) $.ui.toast('Choice applies here only. Check ~/config/buddies/preferences.json.')
     if (choice.hidden) return display('Buddy hidden. Use /buddies on to bring it back.')
     if (show) {
-      if (!(await play($, player, args)))
+      if (!(await play($, player, 'pc', args)))
         return display('Could not load the frames. Showing the portrait.')
       const titles = {
         dance: 'Clear the gym floor, bro.',
@@ -455,6 +461,7 @@ export const register: Register = (on, options) => {
     if (!band && e.surface === 'terminal' && terminalWidth < 68) return next(e)
     const { isWorking } = e.props
     const maxColumns = band ? e.props.bodyColumns : e.props.maxColumns
+    // Reading the unset key also subscribes this slot to later changes.
     const value = await preferences($, selection)
     if (e.surface === 'terminal') chat.visible = !value.hidden && maxColumns >= 6
     if (value.hidden || maxColumns < 6) return next(e)

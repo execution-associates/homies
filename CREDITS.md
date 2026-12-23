@@ -13,4 +13,5 @@ Buddies is an unofficial fan project. Characters and source artwork belong to th
 | Plankton | [SpongeBob Wiki artwork](https://spongebobwiki.s3.us-east-va.io.cloud.ovh.us/8/89/PlanktonArtwork.png), cropped and pixelated. |
 | Patrick Star | [Wikimedia Commons artwork](https://commons.wikimedia.org/wiki/File:Patrick_Star_character.png), cropped, outlined and palette reduced. |
 | Gary | [Encyclopedia SpongeBobia artwork](https://static.wikia.nocookie.net/spongebob/images/9/96/300px-SpongeBob_SquarePants_Gary_the_Snail_Transparent_PNG.png/revision/latest?cb=20251103060900), cropped, outlined and palette reduced. |
-| Object animations | Original generated raster illustrations with transparent backgrounds and per-object timing. |
+| Towelie, Randy, Rick, Morty, SpongeBob, Squidward, Patrick and Gary expressions | Six supplied Darkroom variants per portrait, cropped to transparent 80 × 80 PNGs. SpongeBob’s variants adapt the NickRewind artwork credited above. |
+| Sahur’s drum and Plankton’s flask | Original generated raster illustrations with transparent backgrounds and per-object timing. |
