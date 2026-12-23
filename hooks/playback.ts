@@ -216,6 +216,6 @@ export async function currentFrame(
   player.target = { requestId, key }
   return {
     png: player.sequence[player.current]!.png,
-    fullBody: value === 'dance' || value === 'pose',
+    fullBody: value === 'dance' || value === 'pose' || buddy === 'pc',
   }
 }

@@ -23,7 +23,7 @@ Start Claude and run `/buddies list`. Pick a name or number, for example `/buddi
 | | Buddy | Pick | Reaction |
 | --- | --- | --- | --- |
 | ![Towelie](assets/towelie.png) | Towelie | `/buddies towelie` | Blinks, glances around and starts talking. |
-| ![PC Principal](assets/pc-principal.png) | PC Principal | `/buddies pc` | Lowers the shades, shouts and, rarely, dances. |
+| ![PC Principal](assets/pc-principal.png) | PC Principal | `/buddies pc` | Looks both ways, shouts and, rarely, dances. |
 | ![Randy](assets/randy.png) | Randy Marsh | `/buddies randy` | Glances around and shouts twice. |
 | ![Rick](assets/rick.png) | Rick Sanchez | `/buddies rick` | Interrupts a smirk with a quick rant. |
 | ![Morty](assets/morty.png) | Morty Smith | `/buddies morty` | Stammers and opens wide in alarm. |
@@ -47,7 +47,7 @@ The eight expressive portraits blink or glance around while idle and react when 
 | `/buddies still` and `/buddies auto` | Pause or resume spontaneous motion. |
 | `/buddies mute` and `/buddies unmute` | Silence or resume automatic speech. |
 | `/buddies off` and `/buddies on` | Hide or show the buddy. |
-| `/buddies dance` and `/buddies pose` | Play PC Principal’s dance or hold the mic pose. `/buddies pc` restores the portrait. |
+| `/buddies dance` and `/buddies pose` | Play PC Principal’s dance or hold the mic pose. `/buddies pc` returns to his resting pose. |
 | `/buddies look` and `/buddies yell` | Preview the other PC Principal expressions. |
 | `/buddies provider` | Show the dialogue route and last reply source. |
 | `/buddies models` and `/buddies model <ID or number>` | Fetch the fallback catalog and select an entry for the session. |

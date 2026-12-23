@@ -138,7 +138,7 @@ test('small splits use only the image, off and tiny slots return control', async
   expect(await tiny.find({ type: 'Text' })).toBeUndefined()
   await tiny.unmount()
   const split = await $.ui.mount(cell(6))
-  expect((await split.find({ type: 'Image' }))?.props).toMatchObject({ columns: 6, rows: 3 })
+  expect((await split.find({ type: 'Image' }))?.props).toMatchObject({ columns: 6, rows: 4 })
   expect(await split.find({ type: 'Text' })).toBeUndefined()
   await $.command.run(command('off'))
   expect(await split.find({ type: 'Image' })).toBeUndefined()
@@ -187,9 +187,11 @@ test('every terminal buddy draws a single PNG across the supported widths', asyn
       await $.command.run(command(name))
       const images = await ui.findAll({ type: 'Image' })
       expect(images).toHaveLength(1)
+      // PC Principal's frames are full body, so they are taller at every width.
+      const tall = name === 'pc'
       expect(images[0]?.props).toMatchObject({
         columns: width === 6 ? 6 : 8,
-        rows: width === 6 ? 3 : 4,
+        rows: width === 6 ? (tall ? 4 : 3) : tall ? 6 : 4,
       })
       if (width < 22) expect(await ui.find({ type: 'Text' })).toBeUndefined()
     }

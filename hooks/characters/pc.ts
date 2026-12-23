@@ -113,5 +113,5 @@ export const pc: Character = {
       "Bro. Hydrate. That's an order.",
     ],
   },
-  credit: 'Generated pixel portrait.',
+  credit: 'Isolated and reduced from https://www.youtube.com/watch?v=hT43hef5-2g',
 }

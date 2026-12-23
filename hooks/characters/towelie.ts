@@ -113,5 +113,5 @@ export const towelie: Character = {
       "Hang me up when you're done, okay?",
     ],
   },
-  credit: 'Generated pixel portrait.',
+  credit: 'Isolated and reduced from https://www.youtube.com/watch?v=P0bTfZpnU4w',
 }

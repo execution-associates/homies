@@ -4,7 +4,7 @@ Buddies is an unofficial fan project. Characters and source artwork belong to th
 
 | Artwork | Source and treatment |
 | --- | --- |
-| PC Principal | Generated pixel portrait and icon. Expressions use supplied character art. The 129 full-body poses are isolated from the supplied [dance reference](https://www.youtube.com/watch?v=hT43hef5-2g&t=8s). The mic pose matches frame 239 at 30 fps. |
+| PC Principal | Full-body portrait, six expressions and the 129 dance poses are isolated from the supplied [dance reference](https://www.youtube.com/watch?v=hT43hef5-2g&t=8s) and reduced to 80 × 120 PNGs. The mic pose matches frame 239 at 30 fps. |
 | Towelie | Six expressions cut from supplied [An Intervention For Towelie](https://www.youtube.com/watch?v=P0bTfZpnU4w) footage, isolated on transparent backgrounds and cropped to 80 × 80 PNGs. |
 | Randy Marsh | [RandyMarsh.png](https://en.wikipedia.org/wiki/File:RandyMarsh.png), cropped and palette reduced. |
 | Rick Sanchez and Morty Smith | [Rick Sanchez](https://en.wikipedia.org/wiki/File:Rick_Sanchez.png) and [Morty Smith](https://en.wikipedia.org/wiki/File:Morty_Smith.png), cropped and palette reduced. Rick is mirrored to face left. |

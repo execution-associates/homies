@@ -533,9 +533,11 @@ export const register: Register = (on, options) => {
 
     const key = `${value.buddy}-${e.viewport?.columns ?? maxColumns}`
     const frame = await currentFrame($, player, value.buddy, e.requestId, `clip-${key}`)
+    // PC Principal is a full-body character in every pose, his resting frame included.
+    const fullBody = frame?.fullBody || value.buddy === 'pc'
     if (band) {
-      const rows = Math.min(e.props.maxRows, frame?.fullBody ? 6 : 3)
-      const width = frame?.fullBody ? Math.min(8, maxColumns) : 6
+      const rows = Math.min(e.props.maxRows, fullBody ? 6 : 3)
+      const width = fullBody ? Math.min(8, maxColumns) : 6
       const textWidth = maxColumns - width - 1
       return (
         <Box gap={1} width={maxColumns} justifyContent="flex-end" alignItems="center">
@@ -580,12 +582,12 @@ export const register: Register = (on, options) => {
             {!value.muted && wrap(line, labelWidth).map((part) => <Text dimColor>{part}</Text>)}
           </Box>
         )}
-        {frame?.fullBody ? (
+        {fullBody && (frame || png) ? (
           <Box width={width} height={rows}>
             <Box position="absolute" bottom={0} right={0}>
               <Image
-                key={`clip-${key}`}
-                source={{ png: frame.png }}
+                key={frame ? `clip-${key}` : key}
+                source={{ png: (frame?.png ?? png)! }}
                 columns={width}
                 rows={rows === 4 ? 6 : 4}
                 alt={alt}
