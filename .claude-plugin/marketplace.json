@@ -1,0 +1,8 @@
+{
+  "name": "park-buddies",
+  "description": "A Claude Code companion with South Park portraits and in-character commentary.",
+  "owner": { "name": "Execution Associates" },
+  "plugins": [
+    { "name": "park-buddies", "source": "./" }
+  ]
+}

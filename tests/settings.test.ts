@@ -1,0 +1,153 @@
+import { expect, mock, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
+
+const start = { cwd: '/', surface: 'terminal', isInteractive: true } as const
+const park = (args: string) => ({
+  command: 'park', args, origin: { kind: 'composer' },
+  presentation: { columns: 100, isFullscreen: true },
+} as const)
+const path = '/home/test/config/park-buddies/preferences.json'
+const providerPath = '/home/test/config/park-buddies/provider.json'
+const cell = {
+  plugin: 'park-buddies', component: 'BesidePrompt', surface: 'desktop',
+  props: { maxColumns: 30, isWorking: false, floatColumns: 70, floatRows: 7, view: {} },
+} as const
+
+function setup(on: Parameters<TestBody>[1], saved = '', override = '', apiKey = '') {
+  const clock = mock.clock(on)
+  mock.env(on, { HOME: '/home/test', SOUTH_PARK_BUDDY: override })
+  const disk = { saved, writes: 0, version: saved ? 1 : 0, conflict: false }
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('fs.exists', (_, e) => ({ value: e.path === path && disk.version !== 0 }))
+  on('fs.stat', () => ({ value: {
+    kind: 'file', version: disk.version, size: disk.saved.length, mtimeMs: 1, isLink: false,
+  } }))
+  on('fs.read', (_, e) => {
+    if (e.path === providerPath) {
+      return { value: apiKey ? JSON.stringify({ baseUrl: 'https://example.test/v1', apiKey, model: 'm' }) : '' }
+    }
+    expect(e.path).toBe(path)
+    return { value: disk.saved }
+  })
+  on('fs.write', (_, e) => {
+    expect(e.path).toBe(path)
+    if (disk.conflict) {
+      disk.conflict = false
+      disk.version++
+      disk.saved = JSON.stringify({ buddy: 'randy', muted: false, hidden: false, still: true })
+    }
+    if (e.ifVersion !== disk.version) return { value: { isSet: false, version: disk.version } }
+    disk.saved = e.text
+    disk.writes++
+    return { value: { isSet: true, version: ++disk.version } }
+  })
+  return { disk, clock }
+}
+
+test('a fresh process reads its saved character and flags before drawing', async ($, on) => {
+  const state = { buddy: 'pc', muted: true, hidden: false, still: true }
+  const { disk } = setup(on, JSON.stringify(state))
+  await $.session.start(start)
+  const ui = await $.ui.mount(cell)
+  expect(await ui.find({ text: 'PC Principal' })).toBeDefined()
+  expect(await ui.findAll({ type: 'Text' })).toHaveLength(1)
+  expect(disk.writes).toBe(0)
+  expect((await $.command.run(park('on'))).text).toMatch(/PC Principal.*Muted.*Still/)
+  await ui.unmount()
+})
+
+test('only preference changes are saved, with no speech or activity on disk', async ($, on) => {
+  const { disk } = setup(on)
+  await $.session.start(start)
+  await $.command.run(park('local'))
+  await $.command.run(park('say'))
+  expect(disk.writes).toBe(0)
+  for (const option of ['randy', 'mute', 'still', 'off']) await $.command.run(park(option))
+  expect(JSON.parse(disk.saved)).toEqual({ buddy: 'randy', muted: true, hidden: true, still: true })
+})
+
+test('a shell override and a stale write leave another terminal’s newer selection alone', async ($, on) => {
+  const { disk } = setup(on, '{"buddy":"towelie"}', 'pc')
+  await $.session.start(start)
+  expect(disk.writes).toBe(0)
+  disk.conflict = true
+  expect((await $.command.run(park('mute'))).text).toMatch(/PC Principal.*Muted/)
+  expect(JSON.parse(disk.saved)).toEqual({ buddy: 'randy', muted: true, hidden: false, still: true })
+})
+
+test('a cancelled conversation swap does not import or overwrite another shell’s choice', async ($, on) => {
+  const { disk } = setup(on)
+  on('session.end', (_, e) => ({ sessionId: e.sessionId }))
+  on('session.load', () => ({ skip: 'cancelled by host' }))
+  await $.session.start(start)
+  await $.command.run(park('pc'))
+  await $.command.run(park('mute'))
+  disk.saved = '{"buddy":"randy"}'
+  const writes = disk.writes
+  expect((await $.session.load({ messages: [] })).skip).toBe('cancelled by host')
+  const ui = await $.ui.mount(cell)
+  expect(await ui.find({ text: 'PC Principal' })).toBeDefined()
+  expect(await ui.findAll({ type: 'Text' })).toHaveLength(1)
+  expect(disk.writes).toBe(writes)
+  await ui.unmount()
+})
+
+test('every buddy changes idle and working captions after a quip, never on a redraw', async ($, on) => {
+  const { clock } = setup(on)
+  await $.session.start(start)
+  await $.command.run(park('local'))
+  await $.command.run(park('still'))
+  const ui = await $.ui.mount(cell)
+  const caption = async (working: boolean) => {
+    await ui.redraw({ ...cell.props, isWorking: working })
+    return (await ui.findAll({ type: 'Text' })).slice(1).map(row => row.text).join(' ')
+  }
+  for (const buddy of ['towelie', 'pc', 'randy']) {
+    await $.command.run(park(buddy))
+    const idle = await caption(false)
+    const working = await caption(true)
+    expect(await caption(false)).toBe(idle)
+    await $.command.run(park('say'))
+    await clock.advance(8501)
+    expect(await caption(false)).not.toBe(idle)
+    expect(await caption(true)).not.toBe(working)
+  }
+  await ui.unmount()
+})
+
+test('a raw key in provider.json goes only to the configured endpoint', async ($, on) => {
+  setup(on, '', '', 'dummy-value')
+  let calls = 0
+  on('http.fetch', (_, e) => {
+    calls++
+    expect(e.url).toBe('https://example.test/v1/models')
+    expect(e.init?.headers?.Authorization).toBe('Bearer dummy-value')
+    expect(e.init?.redirect).toBe('manual')
+    return { value: { status: 200, ok: true, headers: {}, text: '{"data":[{"id":"m"}]}' } }
+  })
+  await $.session.start(start)
+  const response = await $.command.run(park('models'))
+  expect(response.text).toMatch(/m  ✓/)
+  expect(response.text).not.toMatch(/dummy-value/)
+  expect(calls).toBe(1)
+})
+
+test('a 1Password apiKey is resolved by op without going into arguments', async ($, on) => {
+  const ref = 'op://sample/project/token'
+  setup(on, '', '', ref)
+  let calls = 0
+  on('process.run', (_, e) => {
+    calls++
+    expect(e.argv.slice(0, 4)).toEqual(['op', 'run', '--', 'curl'])
+    expect(e.init?.env?.PARK_BEARER).toBe(ref)
+    expect(e.argv.join(' ')).not.toContain(ref)
+    return { value: { exitCode: 0, stdout: '{"data":[{"id":"m"}]}', stderr: '',
+      isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  await $.session.start(start)
+  const response = await $.command.run(park('models'))
+  expect(response.text).toMatch(/m  ✓/)
+  expect(response.text).not.toContain(ref)
+  expect(calls).toBe(1)
+})

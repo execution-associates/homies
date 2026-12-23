@@ -1,0 +1,23 @@
+{
+  "name": "park-buddies",
+  "version": "0.2.1",
+  "author": { "name": "Codex" },
+  "license": "UNLICENSED",
+  "description": "Towelie, PC Principal and Randy Marsh beside the prompt. Haiku writes occasional in-character remarks. Switch with /park.",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "voice": {
+      "type": "string", "title": "Buddy dialogue", "description": "Use Claude Code's Haiku first or use only bundled lines.",
+      "options": ["haiku", "local"], "default": "haiku"
+    },
+    "baseUrl": {
+      "type": "string", "title": "Fallback API base URL", "description": "Optional OpenAI-compatible root, including /v1. Used for dialogue only if Haiku declines."
+    },
+    "apiKey": {
+      "type": "string", "title": "Fallback API key", "description": "Bearer key or op://vault/item/field reference for the fallback provider.", "sensitive": true
+    },
+    "model": {
+      "type": "string", "title": "Fallback model", "description": "Choose an exact ID from /park models."
+    }
+  }
+}
