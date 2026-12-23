@@ -27,14 +27,14 @@ Start Claude and run `/buddies list`. Pick a name or number, for example `/buddi
 | ![Randy](assets/randy.png) | Randy Marsh | `/buddies randy` | Glances around and shouts twice. |
 | ![Rick](assets/rick.png) | Rick Sanchez | `/buddies rick` | Interrupts a smirk with a quick rant. |
 | ![Morty](assets/morty.png) | Morty Smith | `/buddies morty` | Stammers and opens wide in alarm. |
-| ![Sahur](assets/sahur.png) | Tung Tung Tung Sahur | `/buddies sahur` | Three knocks on a wooden slit drum. |
+| ![Sahur](assets/sahur.png) | Tung Tung Tung Sahur | `/buddies sahur` | Looks both ways and calls out in three beats. |
 | ![SpongeBob](assets/spongebob.png) | SpongeBob | `/buddies spongebob` | Laughs and ends on a grin. |
 | ![Squidward](assets/squidward.png) | Squidward | `/buddies squidward` | Pauses mid-complaint before yelling. |
-| ![Plankton](assets/plankton.png) | Plankton | `/buddies plankton` | A flask bubbles over. |
+| ![Plankton](assets/plankton.png) | Plankton | `/buddies plankton` | Blinks, glances sideways and laughs. |
 | ![Patrick](assets/patrick.png) | Patrick Star | `/buddies patrick` | Looks both ways and laughs. |
 | ![Gary](assets/gary.png) | Gary | `/buddies gary` | Raises the eyestalks, then gives a sleepy blink. |
 
-The eight expressive portraits blink or glance around while idle and react when a quip appears. `/buddies react` previews all six expressions for the selected portrait, even in still mode. Each short animation returns to the original portrait. All artwork plays locally, without audio.
+The ten expressive portraits blink or glance around while idle and react when a quip appears. `/buddies react` previews all six expressions for the selected portrait, even in still mode. Each short animation returns to the original portrait. All artwork plays locally, without audio.
 
 `tum`, `tung`, `snail`, `towlie`, full names and roster numbers work too. `/park` and `/portal` are aliases of `/buddies`.
 

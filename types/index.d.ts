@@ -10,7 +10,6 @@ export type Buddy =
   | 'plankton'
   | 'patrick'
   | 'gary'
-export type Prop = 'drum' | 'flask'
 export type Motion = 'dance' | 'pose' | 'look' | 'yell' | 'blink' | 'talk' | 'react'
 export type Preferences = {
   buddy: Buddy

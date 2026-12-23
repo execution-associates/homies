@@ -1,6 +1,5 @@
 import type { EngineInterface, Timer } from 'claude-code'
-import type { Buddy, Motion, Prop } from '../types'
-import { propFor } from './buddies'
+import type { Buddy, Motion } from '../types'
 
 const motion = { plugin: 'buddies', key: 'motion' } as const
 
@@ -8,7 +7,6 @@ type Frame = { png: string; ms: number }
 export type Player = {
   dance?: Frame[]
   faces: Map<Buddy, string[]>
-  props?: Partial<Record<Prop, string[]>>
   buddy?: Buddy
   sequence?: Frame[]
   current?: number
@@ -37,40 +35,18 @@ function validPng(png: unknown): png is string {
 }
 
 type Beat = [frame: number, ms: number]
-const beats: Record<Prop, Beat[]> = {
-  drum: [
-    [0, 220],
-    [1, 80],
-    [2, 120],
-    [3, 130],
-    [1, 70],
-    [2, 100],
-    [3, 170],
-    [1, 80],
-    [2, 170],
-    [3, 250],
-  ],
-  flask: [
-    [0, 240],
-    [1, 180],
-    [2, 170],
-    [1, 100],
-    [2, 120],
-    [3, 420],
-    [2, 220],
-    [1, 280],
-  ],
-}
 
 // Each sheet has a neutral pose, two speaking poses, a blink and two glances.
 // SpongeBob closes into a grin on 2. Gary raises and relaxes the eyestalks.
-const speech: Partial<Record<Buddy, Beat[]>> = {
+const speech: Record<Exclude<Buddy, 'pc'>, Beat[]> = {
   towelie: [[1, 245], [0, 195], [1, 130], [2, 405], [1, 155]],
   randy: [[1, 140], [2, 330], [0, 125], [1, 110], [2, 460], [1, 110]],
   rick: [[1, 110], [0, 90], [1, 135], [2, 230], [1, 100], [0, 195], [1, 170]],
   morty: [[1, 100], [0, 120], [1, 115], [0, 90], [1, 150], [2, 350], [1, 175]],
+  sahur: [[1, 150], [0, 135], [1, 150], [0, 135], [2, 370], [1, 140]],
   spongebob: [[2, 160], [0, 110], [1, 195], [0, 125], [1, 225], [2, 350]],
   squidward: [[1, 245], [0, 310], [1, 120], [2, 290], [1, 100]],
+  plankton: [[1, 180], [2, 270], [1, 100], [0, 140], [1, 105], [2, 360], [1, 120]],
   patrick: [[1, 200], [2, 245], [1, 120], [2, 405], [1, 175]],
   gary: [[1, 420], [0, 180], [2, 550], [3, 130]],
 }
@@ -85,8 +61,8 @@ function expression(buddy: Buddy, mode: Exclude<Motion, 'dance' | 'pose'>): Beat
       return [[0, 100], [1, 90], [2, 205], [1, 120], [0, 100], [1, 105], [2, 300], [1, 110], [0, 120]]
     case 'talk':
     case 'react': {
+      if (buddy === 'pc') throw Error('Missing expression timing')
       const line = speech[buddy]
-      if (!line) throw Error('Missing expression timing')
       const intro: Beat[] = mode === 'react' ? [[3, 120], [4, 340], [5, 315], [0, 120]] : []
       return [[0, 130], ...intro, ...line, [0, 160]]
     }
@@ -94,15 +70,6 @@ function expression(buddy: Buddy, mode: Exclude<Motion, 'dance' | 'pose'>): Beat
 }
 
 async function load($: EngineInterface, player: Player, buddy: Buddy, mode: Motion): Promise<Frame[]> {
-  const prop = propFor[buddy]
-  if (prop) {
-    if (!player.props)
-      player.props = JSON.parse(await $.fs.read(`${$.plugin.root}/assets/props.json`))
-    const frames = player.props?.[prop]
-    if (!Array.isArray(frames) || frames.length !== 4 || !frames.every(validPng))
-      throw Error('Invalid reaction frames')
-    return beats[prop].map(([index, ms]) => ({ png: frames[index]!, ms }))
-  }
   if (mode !== 'dance' && mode !== 'pose') {
     let faces = player.faces.get(buddy)
     if (!faces) {

@@ -1,5 +1,5 @@
 import type { EngineInterface, Register, Timer } from 'claude-code'
-import { buddies, choose, defaults, help, menu, propFor } from './buddies'
+import { buddies, choose, defaults, help, menu } from './buddies'
 import { makePicker, promptTopic, toolTopic } from './lines'
 import type { Topic } from './profile'
 import { currentFrame, play, reset, stop, type Player } from './playback'
@@ -107,7 +107,7 @@ async function deliver(
     await $.state.set(caption, (last + offset) % count)
   })
   chat.followUp = false
-  if (!value.still && chat.visible && chat.player.current === undefined && !propFor[value.buddy]) {
+  if (!value.still && chat.visible && chat.player.current === undefined) {
     if (value.buddy === 'pc') {
       const move =
         topic === 'recovered' || (topic === 'done' && Math.random() < 0.1)
@@ -143,8 +143,6 @@ function watchIdle($: EngineInterface, chat: Chatter) {
     const roll = Math.random()
     if (value.buddy === 'pc') {
       await play($, chat.player, 'pc', roll < 0.03 ? 'dance' : roll < 0.23 ? 'yell' : roll < 0.45 ? 'blink' : 'look')
-    } else if (propFor[value.buddy]) {
-      if (roll < 0.55) await play($, chat.player, value.buddy, 'react')
     } else {
       await play($, chat.player, value.buddy, roll < 0.4 ? 'blink' : 'look')
     }

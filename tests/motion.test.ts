@@ -46,8 +46,6 @@ function setup(on: Parameters<TestBody>[1], buddy = 'pc', denied = 0) {
     if (e.path.endsWith('pc-dance.json'))
       return { value: JSON.stringify(Array.from({ length: 100 }, () => ({ png, ms: 50 }))) }
     if (e.path.endsWith('-reactions.json')) return { value: JSON.stringify(Array(6).fill(png)) }
-    if (e.path.endsWith('props.json'))
-      return { value: JSON.stringify({ drum: Array(4).fill(png), flask: Array(4).fill(png) }) }
     return { value: { base64: png } }
   })
   on('ui.blit', (_, e) => {
@@ -129,7 +127,10 @@ test('a 59-column split uses the band and suspends motion in still mode', async 
   await ui.unmount()
 })
 
-const expressive = ['towelie', 'randy', 'rick', 'morty', 'spongebob', 'squidward', 'patrick', 'gary']
+const expressive = [
+  'towelie', 'randy', 'rick', 'morty', 'sahur',
+  'spongebob', 'squidward', 'plankton', 'patrick', 'gary',
+]
 
 test('react loads each buddy’s own expressions once and restores the static portrait', async ($, on) => {
   const { clock, swapped, loaded, motions } = setup(on)
@@ -149,7 +150,6 @@ test('react loads each buddy’s own expressions once and restores the static po
     expect(await ui.find({ type: 'Image' })).toEqual(portrait)
     expect(motions.slice(-2)).toEqual(['react', null])
   }
-  expect(loaded.some((f) => f.endsWith('/props.json'))).toBe(false)
   await ui.unmount()
 })
 
@@ -182,38 +182,20 @@ test('quips animate each face in a compact prompt and respect still mode', async
   await ui.unmount()
 })
 
-test('a muted buddy looks around or blinks without a prompt or a quip', async ($, on) => {
-  const { clock, swapped, loaded, motions } = setup(on, 'gary')
-  await $.session.start(start)
-  const ui = await $.ui.mount(beside)
-  await $.command.run(command('mute'))
-  await clock.advance(26000)
-  expect(swapped.length).toBeGreaterThan(0)
-  expect(loaded.filter((path) => path.endsWith('/gary-reactions.json'))).toHaveLength(1)
-  expect(loaded.some((path) => path.endsWith('/props.json'))).toBe(false)
-  expect(['blink', 'look']).toContain(motions.at(-2))
-  expect(await ui.findAll({ type: 'Text' })).toHaveLength(1)
-  await ui.unmount()
-})
-
-test('Sahur and Plankton keep their drum and flask reactions', async ($, on) => {
-  const { clock, swapped, loaded } = setup(on)
-  await $.session.start(start)
-  const ui = await $.ui.mount(beside)
-  await $.command.run(command('still'))
-  for (const name of ['sahur', 'plankton']) {
-    await $.command.run(command(name))
-    const old = (await ui.find({ type: 'Image' }))?.key
-    const before = swapped.length
-    await $.command.run(command('react'))
-    expect((await ui.find({ type: 'Image' }))?.key).toBe(`clip-${name}-30`)
-    await clock.advance(3100)
-    expect(swapped.length - before).toBeGreaterThan(3)
-    expect((await ui.find({ type: 'Image' }))?.key).toBe(old)
-  }
-  expect(loaded.filter((f) => f.endsWith('/props.json'))).toHaveLength(1)
-  await ui.unmount()
-})
+for (const name of ['gary', 'sahur', 'plankton']) {
+  test(`muted ${name} looks around or blinks without a prompt or a quip`, async ($, on) => {
+    const { clock, swapped, loaded, motions } = setup(on, name)
+    await $.session.start(start)
+    const ui = await $.ui.mount(beside)
+    await $.command.run(command('mute'))
+    await clock.advance(26000)
+    expect(swapped.length).toBeGreaterThan(0)
+    expect(loaded.filter((path) => path.endsWith(`/${name}-reactions.json`))).toHaveLength(1)
+    expect(['blink', 'look']).toContain(motions.at(-2))
+    expect(await ui.findAll({ type: 'Text' })).toHaveLength(1)
+    await ui.unmount()
+  })
+}
 
 test('a late image mount retries the first expression and keeps the entire sequence', async ($, on) => {
   const { clock, swapped } = setup(on, 'morty', 2)

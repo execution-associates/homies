@@ -95,5 +95,5 @@ export const plankton: Character = {
     ],
   },
   credit:
-    'Portrait and flask redrawn with Nano Banana 2 on fal. Plankton artwork via SpongeBob Wiki, https://spongebobwiki.s3.us-east-va.io.cloud.ovh.us/8/89/PlanktonArtwork.png',
+    'Portrait and expressions redrawn with Nano Banana 2 on fal. Plankton artwork via SpongeBob Wiki, https://spongebobwiki.s3.us-east-va.io.cloud.ovh.us/8/89/PlanktonArtwork.png',
 }

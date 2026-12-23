@@ -1,4 +1,4 @@
-import type { Buddy, Preferences, Prop } from '../types'
+import type { Buddy, Preferences } from '../types'
 import { towelie } from './characters/towelie'
 import { pc } from './characters/pc'
 import { randy } from './characters/randy'
@@ -25,7 +25,6 @@ export const buddies = {
   gary,
 }
 export const roster = Object.keys(buddies) as Buddy[]
-export const propFor: Partial<Record<Buddy, Prop>> = { sahur: 'drum', plankton: 'flask' }
 
 const names = new Map<string, Buddy>()
 const aliases: Record<Buddy, string[]> = {
