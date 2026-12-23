@@ -4,7 +4,8 @@ import { makePicker, promptTopic, toolTopic } from './lines'
 import type { Topic } from './profile'
 import { currentFrame, play, reset, stop, type Player } from './playback'
 import { configure, generate, scene, subjectOf, voiceCommand, type Voice } from './dialogue'
-import { readPreferences, savePreferences } from './preferences'
+import { readPreferences, samePreferences, savePreferences, savedVersion } from './preferences'
+import type { Preferences } from '../types'
 
 const prefs = { plugin: 'buddies', key: 'preferences' } as const
 const speech = { plugin: 'buddies', key: 'speech' } as const
@@ -138,8 +139,110 @@ function watchIdle($: EngineInterface, chat: Chatter) {
   })
 }
 
+type Selection = {
+  portraits: Map<string, Promise<string | undefined>>
+  preferencesPath?: string
+  starting?: Promise<{ initial: Preferences; override?: Preferences }>
+  // A shell launched with its own character ignores the shared file until it picks another.
+  pinned: boolean
+  commands: number
+  seenVersion?: Awaited<ReturnType<typeof savedVersion>>
+  follower?: Timer
+}
+
+// The first draw comes before session.start, so whichever runs first does the reading.
+function startup($: EngineInterface, selection: Selection) {
+  selection.starting ??= (async () => {
+    const [home, ...names] = await Promise.all([
+      $.env.get('HOME'),
+      $.env.get('BUDDIES_CHARACTER'),
+      $.env.get('PORTAL_BUDDY'),
+      $.env.get('SOUTH_PARK_BUDDY'),
+    ])
+    selection.preferencesPath = home?.startsWith('/')
+      ? `${home}/config/buddies/preferences.json`
+      : undefined
+    const saved = (await readPreferences($, selection.preferencesPath)) ?? defaults
+    const name = names.find(Boolean)
+    const override = name ? choose(saved, name) : undefined
+    return { initial: override ?? saved, override }
+  })().catch((error) => {
+    selection.starting = undefined
+    throw error
+  })
+  return selection.starting
+}
+
+async function preferences($: EngineInterface, selection: Selection): Promise<Preferences> {
+  const { value } = await $.state.get(prefs)
+  return value ?? (await startup($, selection)).initial
+}
+
+function portrait($: EngineInterface, selection: Selection, fileName: string) {
+  let png = selection.portraits.get(fileName)
+  if (!png) {
+    png = $.fs.read(`${$.plugin.root}/assets/${fileName}`, { as: 'bytes' }).then(
+      (file) => file.base64,
+      () => {
+        selection.portraits.delete(fileName)
+        return undefined
+      },
+    )
+    selection.portraits.set(fileName, png)
+  }
+  return png
+}
+
+async function apply($: EngineInterface, chat: Chatter, from: Preferences, to: Preferences) {
+  chat.revision++
+  chat.followUp = false
+  chat.timer?.cancel()
+  await $.state.set(speech, null)
+  await reset($, chat.player)
+  if (to.buddy !== from.buddy) await $.state.set(caption, 0)
+  await $.state.set(prefs, to)
+}
+
+async function check($: EngineInterface, chat: Chatter, selection: Selection) {
+  const before = selection.commands
+  const version = await savedVersion($, selection.preferencesPath)
+  if (!version || version === selection.seenVersion) return
+  // Another session may be mid-write. Unreadable content is tried again next time.
+  const saved = await readPreferences($, selection.preferencesPath)
+  if (!saved) return
+  const { value = defaults } = await $.state.get(prefs)
+  // A command typed here meanwhile is newer than what was just read.
+  if (selection.pinned || selection.commands !== before) return
+  selection.seenVersion = version
+  if (!samePreferences(value, saved)) await apply($, chat, value, saved)
+}
+
+// Plugins cannot watch files. A stat each second picks up choices from other sessions.
+function follow($: EngineInterface, chat: Chatter, selection: Selection) {
+  selection.follower?.cancel()
+  if (!chat.interactive || !selection.preferencesPath) return
+  let checking = false
+  selection.follower = $.clock.every(1000, async () => {
+    if (checking || selection.pinned) return
+    checking = true
+    await check($, chat, selection)
+      .catch(() => undefined)
+      .finally(() => {
+        checking = false
+      })
+  })
+}
+
+async function begin($: EngineInterface, chat: Chatter, selection: Selection) {
+  const { initial, override } = await startup($, selection)
+  await $.state.set(prefs, initial, { ifVersion: 0 })
+  const { value } = await $.state.get(prefs)
+  selection.pinned = override !== undefined && value?.buddy === override.buddy
+  follow($, chat, selection)
+}
+
 export const register: Register = (on, options) => {
-  const portraits = new Map<string, string>()
+  const selection: Selection = { portraits: new Map(), pinned: false, commands: 0 }
   const player: Player = { serial: 0 }
   const chat: Chatter = {
     interactive: false,
@@ -157,31 +260,26 @@ export const register: Register = (on, options) => {
   }
   let tests = 0
   let failed = false
-  let preferencesPath: string | undefined
 
   on('session.start', async ($, e, next) => {
     chat.interactive = e.isInteractive
-    await configure($, chat.voice, options)
-    const home = await $.env.get('HOME')
-    preferencesPath = home?.startsWith('/') ? `${home}/config/buddies/preferences.json` : undefined
-    const saved = await readPreferences($, preferencesPath)
-    const override =
-      (await $.env.get('BUDDIES_CHARACTER')) ||
-      (await $.env.get('PORTAL_BUDDY')) ||
-      (await $.env.get('SOUTH_PARK_BUDDY'))
-    const initial = override ? (choose(saved, override) ?? saved) : saved
-    await $.state.set(prefs, initial, { ifVersion: 0 })
     // A hot reload drops the old clock. Clear the bubble it would have dismissed.
     chat.timer?.cancel()
-    await $.state.set(speech, null)
-    await reset($, player)
-    watchIdle($, chat)
-    await $.command.register({
+    const register = $.command.register({
       name: 'buddies',
       aliases: ['park', 'portal'],
       description: 'Switch buddies or use /buddies list to see all eleven.',
       argumentHint: '[list | character | random | react | say | off | help]',
     })
+    // Each call waits on a busy main thread during launch, so make them together.
+    await Promise.all([
+      begin($, chat, selection),
+      register,
+      configure($, chat.voice, options),
+      $.state.set(speech, null),
+      reset($, player),
+    ])
+    watchIdle($, chat)
     return next(e)
   })
 
@@ -217,14 +315,11 @@ export const register: Register = (on, options) => {
     const show = args === 'dance' || args === 'pose' || args === 'look' || args === 'yell'
     const choice = choose(value, show ? 'pc' : args)
     if (!choice) return display(help)
-    chat.revision++
-    chat.followUp = false
-    chat.timer?.cancel()
-    await $.state.set(speech, null)
-    await reset($, player)
-    if (choice.buddy !== value.buddy) await $.state.set(caption, 0)
-    await $.state.set(prefs, choice)
-    const saved = await savePreferences($, preferencesPath, args, choice)
+    selection.commands++
+    if (choice.buddy !== value.buddy) selection.pinned = false
+    await apply($, chat, value, choice)
+    const saved = await savePreferences($, selection.preferencesPath, args, choice)
+    selection.commands++
     if (!saved) $.ui.toast('Choice applies here only. Check ~/config/buddies/preferences.json.')
     if (choice.hidden) return display('Buddy hidden. Use /buddies on to bring it back.')
     if (show) {
@@ -244,8 +339,7 @@ export const register: Register = (on, options) => {
     )
   })
 
-  // /clear replaces $.state without running session.start. Keep this terminal's
-  // selection even if a different terminal has changed the defaults on disk.
+  // /clear replaces $.state without running session.start. Carry the selection over.
   on('session.load', async ($, e, next) => {
     if (e.id !== undefined || e.messages?.length !== 0) return next(e)
     const { value } = await $.state.get(prefs)
@@ -269,6 +363,7 @@ export const register: Register = (on, options) => {
       await reset($, player)
     } else {
       chat.ambient?.cancel()
+      selection.follower?.cancel()
       stop(player)
     }
     return next(e)
@@ -329,14 +424,14 @@ export const register: Register = (on, options) => {
   // Filter just that plugin, and only while our own sprite is shown.
   on('ui.render', { component: 'BesidePromptList' }, async ($, e, next) => {
     const { plugins } = e.props
-    if (!plugins.includes('cc-plugin-buddy') || (await $.state.get(prefs)).value?.hidden)
+    if (!plugins.includes('cc-plugin-buddy') || (await preferences($, selection)).hidden)
       return next(e)
     return next({ ...e, props: { plugins: plugins.filter((name) => name !== 'cc-plugin-buddy') } })
   })
   on('ui.render', { component: 'AbovePromptList' }, async ($, e, next) => {
     if (
       !e.props.rows.some((row) => row.plugin === 'cc-plugin-buddy') ||
-      (await $.state.get(prefs)).value?.hidden
+      (await preferences($, selection)).hidden
     )
       return next(e)
     return next({
@@ -360,17 +455,21 @@ export const register: Register = (on, options) => {
     if (!band && e.surface === 'terminal' && terminalWidth < 68) return next(e)
     const { isWorking } = e.props
     const maxColumns = band ? e.props.bodyColumns : e.props.maxColumns
-    const { value = defaults } = await $.state.get(prefs)
+    const value = await preferences($, selection)
     if (e.surface === 'terminal') chat.visible = !value.hidden && maxColumns >= 6
     if (value.hidden || maxColumns < 6) return next(e)
 
     const { Box, Image, Text } = $.ui.resolve(e)
     const buddy = buddies[value.buddy]
     const fileName = value.buddy === 'pc' ? 'pc-principal.png' : value.buddy + '.png'
-    const { value: index = 0 } = await $.state.get(caption)
+    // Only the terminal accepts images here.
+    const [{ value: index = 0 }, { value: comment }, png] = await Promise.all([
+      $.state.get(caption),
+      $.state.get(speech),
+      e.surface === 'terminal' ? portrait($, selection, fileName) : undefined,
+    ])
     const pool = isWorking ? buddy.working : buddy.idle
     const line = pool[index % pool.length]!
-    const { value: comment } = await $.state.get(speech)
     const room = band ? maxColumns - 9 : Math.min(36, e.props.floatColumns - 4)
     const words = comment?.buddy === value.buddy && room >= 18 ? wrap(comment.text, room) : []
     const bubble =
@@ -391,19 +490,6 @@ export const register: Register = (on, options) => {
         </Box>
       ) : null
 
-    // Only the terminal accepts images here. Read the chosen file once per load.
-    let png: string | undefined
-    if (e.surface === 'terminal') {
-      png = portraits.get(fileName)
-      if (!png) {
-        const path = `${$.plugin.root}/assets/${fileName}`
-        const file = await $.fs.read(path, { as: 'bytes' }).catch(() => undefined)
-        if (file) {
-          png = file.base64
-          portraits.set(fileName, png)
-        }
-      }
-    }
     const key = `${value.buddy}-${e.viewport?.columns ?? maxColumns}`
     const frame =
       e.surface === 'terminal'

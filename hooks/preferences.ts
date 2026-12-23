@@ -11,15 +11,32 @@ function parse(text: string): Preferences {
   return { buddy, hidden, muted, still }
 }
 
-export async function readPreferences($: EngineInterface, path?: string): Promise<Preferences> {
-  if (!path) return defaults
+export async function readPreferences(
+  $: EngineInterface,
+  path?: string,
+): Promise<Preferences | undefined> {
+  if (!path) return
   return $.fs
     .read(path)
     .then(parse)
-    .catch(() => defaults)
+    .catch(() => undefined)
 }
 
-// Other terminals may be open on different characters. Only save what this command chose.
+export async function savedVersion($: EngineInterface, path?: string) {
+  if (!path) return
+  return $.fs.stat(path).then(
+    (stat) => stat.version,
+    () => undefined,
+  )
+}
+
+export function samePreferences(a: Preferences, b: Preferences) {
+  return (
+    a.buddy === b.buddy && a.hidden === b.hidden && a.muted === b.muted && !a.still === !b.still
+  )
+}
+
+// Another terminal may have just saved a different flag. Only save what this command chose.
 export async function savePreferences(
   $: EngineInterface,
   path: string | undefined,

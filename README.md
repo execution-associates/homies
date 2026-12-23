@@ -55,7 +55,7 @@ Use Claude Code with function hooks, `/tui fullscreen`, and a terminal with inli
 
 ## Preferences
 
-First launch defaults to Towelie. Choosing a buddy or changing visibility, mute or motion saves that preference in `~/config/buddies/preferences.json`. Each new session reads these settings. Already running shells keep their own choices. `/clear` keeps the selection and clears the previous conversation’s activity, quip and animation. Launch with `BUDDIES_CHARACTER=gary claude` for a one-shell override.
+First launch defaults to Towelie. Choosing a buddy or changing visibility, mute or motion saves that preference in `~/config/buddies/preferences.json`. Every session on the machine shares it, and running ones follow a change within about a second. `/clear` keeps the selection and clears the previous conversation’s activity, quip and animation. Launch with `BUDDIES_CHARACTER=gary claude` for a one-shell override. That shell ignores changes from other sessions until you pick a different buddy in it.
 
 ```json
 {
