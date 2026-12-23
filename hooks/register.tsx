@@ -104,7 +104,7 @@ async function deliver(
   if (!value.still && chat.visible && chat.player.current === undefined && !propFor[value.buddy]) {
     if (value.buddy === 'pc') {
       const move =
-        topic === 'recovered' || topic === 'done'
+        topic === 'recovered' || (topic === 'done' && Math.random() < 0.1)
           ? 'dance'
           : topic === 'failedTest' || topic === 'error' || text.includes('PA*')
             ? 'yell'
@@ -136,7 +136,7 @@ function watchIdle($: EngineInterface, chat: Chatter) {
     if (value.still) return
     const roll = Math.random()
     if (value.buddy === 'pc') {
-      await play($, chat.player, 'pc', roll < 0.17 ? 'dance' : roll < 0.38 ? 'yell' : 'look')
+      await play($, chat.player, 'pc', roll < 0.03 ? 'dance' : roll < 0.23 ? 'yell' : roll < 0.45 ? 'blink' : 'look')
     } else if (propFor[value.buddy]) {
       if (roll < 0.55) await play($, chat.player, value.buddy, 'react')
     } else {
