@@ -122,7 +122,7 @@ function watchIdle($: EngineInterface, chat: Chatter) {
   if (!chat.interactive) return
   chat.ambient = $.clock.every(4000, async () => {
     if (!chat.visible || --chat.quietTicks > 0 || chat.player.current !== undefined) return
-    chat.quietTicks = 4 + Math.floor(Math.random() * 6)
+    chat.quietTicks = 2 + Math.floor(Math.random() * 4)
     const { value = defaults } = await $.state.get(prefs)
     if (value.hidden) return
     // At most one delayed aside per turn. Silent gestures can happen between turns.
@@ -256,7 +256,7 @@ export const register: Register = (on, options) => {
     topic: 'hello',
     pick: makePicker(),
     player,
-    quietTicks: 3 + Math.floor(Math.random() * 4),
+    quietTicks: 2 + Math.floor(Math.random() * 2),
     followUp: false,
     visible: false,
     voice: { local: options.voice === 'local', recent: [] },
