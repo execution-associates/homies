@@ -23,6 +23,12 @@ function wrap(text: string, columns: number) {
   return lines
 }
 
+// Outside the terminal an Image is only its alt text, but every app draws an Svg.
+// This carries the same PNG inside one, so claude.ai and the apps show the portrait.
+function framed(png: string) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><image width="64" height="64" href="data:image/png;base64,${png}"/></svg>`
+}
+
 type Chatter = {
   interactive: boolean
   nextAt: number
@@ -448,32 +454,60 @@ export const register: Register = (on, options) => {
 
   on('ui.render', { component: ['BesidePrompt', 'AbovePrompt'] }, async ($, e, next) => {
     const band = e.component === 'AbovePrompt'
+    if (e.surface !== 'terminal') {
+      // Only the band reaches every app, so the buddy stands there and nowhere else.
+      if (!band || e.props.hasSurvey || e.props.isCollapsed) return next(e)
+      const value = await preferences($, selection)
+      if (value.hidden) return next(e)
+      const { Box, Svg, Text } = $.ui.resolve(e)
+      const buddy = buddies[value.buddy]
+      const [{ value: index = 0 }, { value: comment }, png] = await Promise.all([
+        $.state.get(caption),
+        $.state.get(speech),
+        portrait($, selection, value.buddy === 'pc' ? 'pc-principal.png' : `${value.buddy}.png`),
+      ])
+      const pool = e.props.isWorking ? buddy.working : buddy.idle
+      const quip = comment?.buddy === value.buddy ? comment.text : undefined
+      return (
+        <Box gap={1} justifyContent="flex-end" alignItems="center">
+          <Box flexDirection="column" alignItems="flex-end">
+            <Text color={buddy.color} weight="semibold">
+              {buddy.name}
+            </Text>
+            {quip ? (
+              <Text italic>{quip}</Text>
+            ) : (
+              !value.muted && <Text dimColor>{pool[index % pool.length]!}</Text>
+            )}
+          </Box>
+          {png && <Svg source={framed(png)} alt={buddy.name} width={64} height={64} />}
+        </Box>
+      )
+    }
     const terminalWidth = e.viewport?.columns ?? (band ? e.props.bodyColumns + 5 : 80)
     if (
       band &&
-      (e.surface !== 'terminal' ||
-        terminalWidth >= 68 ||
+      (terminalWidth >= 68 ||
         e.props.hasSurvey ||
         e.props.isCollapsed ||
         e.props.maxRows < 3)
     )
       return next(e)
-    if (!band && e.surface === 'terminal' && terminalWidth < 68) return next(e)
+    if (!band && terminalWidth < 68) return next(e)
     const { isWorking } = e.props
     const maxColumns = band ? e.props.bodyColumns : e.props.maxColumns
     // Reading the unset key also subscribes this slot to later changes.
     const value = await preferences($, selection)
-    if (e.surface === 'terminal') chat.visible = !value.hidden && maxColumns >= 6
+    chat.visible = !value.hidden && maxColumns >= 6
     if (value.hidden || maxColumns < 6) return next(e)
 
     const { Box, Image, Text } = $.ui.resolve(e)
     const buddy = buddies[value.buddy]
     const fileName = value.buddy === 'pc' ? 'pc-principal.png' : value.buddy + '.png'
-    // Only the terminal accepts images here.
     const [{ value: index = 0 }, { value: comment }, png] = await Promise.all([
       $.state.get(caption),
       $.state.get(speech),
-      e.surface === 'terminal' ? portrait($, selection, fileName) : undefined,
+      portrait($, selection, fileName),
     ])
     const pool = isWorking ? buddy.working : buddy.idle
     const line = pool[index % pool.length]!
@@ -498,10 +532,7 @@ export const register: Register = (on, options) => {
       ) : null
 
     const key = `${value.buddy}-${e.viewport?.columns ?? maxColumns}`
-    const frame =
-      e.surface === 'terminal'
-        ? await currentFrame($, player, value.buddy, e.requestId, `clip-${key}`)
-        : undefined
+    const frame = await currentFrame($, player, value.buddy, e.requestId, `clip-${key}`)
     if (band) {
       const rows = Math.min(e.props.maxRows, frame?.fullBody ? 6 : 3)
       const width = frame?.fullBody ? Math.min(8, maxColumns) : 6

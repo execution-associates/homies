@@ -8,6 +8,21 @@ const cell = (maxColumns = 28, isWorking = false) =>
     component: 'BesidePrompt',
     props: { maxColumns, isWorking, floatColumns: 70, floatRows: 6, view: {} },
   }) as const
+const remote = <S extends 'desktop' | 'mobile' | 'vscode'>(surface: S) =>
+  ({
+    plugin: 'buddies',
+    surface,
+    component: 'AbovePrompt',
+    props: {
+      hasSurvey: false,
+      isCollapsed: false,
+      isWorking: true,
+      maxRows: 12,
+      bodyColumns: 80,
+      scroll: { offset: 0, bodyRows: 12 },
+      view: {},
+    },
+  }) as const
 const start = { cwd: '/', isInteractive: true, surface: 'terminal' } as const
 const command = (args = '') =>
   ({
@@ -132,18 +147,24 @@ test('small splits use only the image, off and tiny slots return control', async
   await split.unmount()
 })
 
-test('desktop uses a label and reads no files', async ($, on) => {
-  const files = setup(on, 'pc')
-  await $.session.start({ ...start, surface: 'desktop' })
-  const ui = await $.ui.mount({ ...cell(26, true), surface: 'desktop' })
-  expect(await ui.find({ text: 'PC Principal' })).toBeDefined()
-  expect((await ui.findAll({ type: 'Text' })).map((row) => row.text).join(' ')).toContain(
-    'Did you just assume my shell?',
-  )
-  expect(await ui.find({ type: 'Image' })).toBeUndefined()
-  expect(files).toHaveLength(0)
-  await ui.unmount()
-})
+for (const surface of ['desktop', 'mobile', 'vscode'] as const) {
+  test(`${surface} shows the portrait, name and caption above the prompt`, async ($, on) => {
+    const files = setup(on, 'pc')
+    await $.session.start({ ...start, surface })
+    const ui = await $.ui.mount(remote(surface))
+    const picture = await ui.find({ type: 'Svg' })
+    expect(picture?.props.alt).toBe('PC Principal')
+    expect(picture?.props.source).toContain('href="data:image/png;base64,iVBORw0KGgo')
+    expect(await ui.find({ type: 'Image' })).toBeUndefined()
+    expect((await ui.findAll({ type: 'Text' })).map((row) => row.text).join(' ')).toContain(
+      'Did you just assume my shell?',
+    )
+    expect(files).toHaveLength(1)
+    await $.command.run(command('off'))
+    expect(await ui.find({ type: 'Svg' })).toBeUndefined()
+    await ui.unmount()
+  })
+}
 
 test('every terminal buddy draws a single PNG across the supported widths', async ($, on) => {
   const files = setup(on, 'randy')

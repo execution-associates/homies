@@ -13,9 +13,17 @@ const path = '/home/test/config/buddies/preferences.json'
 const providerPath = '/home/test/config/buddies/provider.json'
 const cell = {
   plugin: 'buddies',
-  component: 'BesidePrompt',
+  component: 'AbovePrompt',
   surface: 'desktop',
-  props: { maxColumns: 30, isWorking: false, floatColumns: 70, floatRows: 7, view: {} },
+  props: {
+    hasSurvey: false,
+    isCollapsed: false,
+    isWorking: false,
+    maxRows: 12,
+    bodyColumns: 80,
+    scroll: { offset: 0, bodyRows: 12 },
+    view: {},
+  },
 } as const
 
 function setup(on: Parameters<TestBody>[1], saved = '', override = '', apiKey = '') {
@@ -42,6 +50,7 @@ function setup(on: Parameters<TestBody>[1], saved = '', override = '', apiKey = 
           : '',
       }
     }
+    if (e.path.endsWith('.png')) return { value: { base64: 'iVBORw0KGgo=' } }
     expect(e.path).toBe(path)
     return { value: disk.saved }
   })

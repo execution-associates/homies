@@ -53,7 +53,7 @@ The eight expressive portraits blink or glance around while idle and react when 
 | `/buddies models` and `/buddies model <ID or number>` | Fetch the fallback catalog and select an entry for the session. |
 | `/buddies local` and `/buddies haiku` | Use bundled lines or return to generated dialogue. |
 
-Use Claude Code with function hooks, `/tui fullscreen`, and a terminal with inline graphics such as Lasso, Ghostty or kitty. A narrow terminal shows the buddy above the prompt. Desktop and terminals without image support use a text label. Claude can temporarily hide the buddy in menus, questions or collapsed layouts.
+Use Claude Code with function hooks, `/tui fullscreen`, and a terminal with inline graphics such as Lasso, Ghostty or kitty. A narrow terminal shows the buddy above the prompt. Terminals without image support use a text label. In the Claude apps, the portrait, name and lines stand above the message box. Reactions animate only in the terminal. A cloud session needs the plugin installed in it. Claude can temporarily hide the buddy in menus, questions or collapsed layouts.
 
 ## Preferences
 
