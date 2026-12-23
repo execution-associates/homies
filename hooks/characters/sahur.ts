@@ -95,5 +95,5 @@ export const sahur: Character = {
     ],
   },
   credit:
-    'Generated pixel portrait based on https://commons.wikimedia.org/wiki/File:Tung_Tung_Tung_Sahur_(Transparent_Version).png',
+    'Portrait and drum redrawn with GPT Image 2 on fal. Portrait based on https://commons.wikimedia.org/wiki/File:Tung_Tung_Tung_Sahur_(Transparent_Version).png',
 }

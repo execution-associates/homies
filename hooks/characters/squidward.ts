@@ -95,5 +95,5 @@ export const squidward: Character = {
     ],
   },
   credit:
-    'Portrait cropped and pixelated from SpongeBob Wiki, https://spongebobwiki.s3.us-east-va.io.cloud.ovh.us/a/ac/Squidward.png',
+    'Nano Banana 2 on fal, from supplied expressions based on SpongeBob Wiki artwork, https://spongebobwiki.s3.us-east-va.io.cloud.ovh.us/a/ac/Squidward.png',
 }

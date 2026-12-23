@@ -53,5 +53,5 @@ export const morty: Character = {
     long: ['I missed two whole semesters, Rick.', 'Do you think my bus is still out there?'],
     done: ['Can I please go to math class now?', 'Rick, did we save the right universe?'],
   },
-  credit: 'Cropped and reduced from https://en.wikipedia.org/wiki/File:Morty_Smith.png',
+  credit: 'Nano Banana 2 on fal, from supplied expressions based on https://en.wikipedia.org/wiki/File:Morty_Smith.png',
 }

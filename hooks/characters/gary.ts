@@ -95,5 +95,5 @@ export const gary: Character = {
     ],
   },
   credit:
-    'Encyclopedia SpongeBobia, https://static.wikia.nocookie.net/spongebob/images/9/96/300px-SpongeBob_SquarePants_Gary_the_Snail_Transparent_PNG.png/revision/latest?cb=20251103060900',
+    'GPT Image 2 on fal, from supplied expressions based on Encyclopedia SpongeBobia artwork, https://static.wikia.nocookie.net/spongebob/images/9/96/300px-SpongeBob_SquarePants_Gary_the_Snail_Transparent_PNG.png/revision/latest?cb=20251103060900',
 }

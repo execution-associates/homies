@@ -95,5 +95,5 @@ export const spongebob: Character = {
     ],
   },
   credit:
-    'NickRewind, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ | Cropped, recolored and outlined from https://commons.wikimedia.org/wiki/File:SpongeBob_character.svg',
+    'NickRewind, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ | Cropped, recolored, mirrored and redrawn with Nano Banana 2 on fal from https://commons.wikimedia.org/wiki/File:SpongeBob_character.svg',
 }

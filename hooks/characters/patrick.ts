@@ -95,5 +95,5 @@ export const patrick: Character = {
     ],
   },
   credit:
-    'Patrick Star, cropped and palette reduced from https://upload.wikimedia.org/wikipedia/commons/2/28/Patrick_Star_character.png',
+    'Nano Banana 2 on fal, from supplied expressions based on https://upload.wikimedia.org/wikipedia/commons/2/28/Patrick_Star_character.png',
 }

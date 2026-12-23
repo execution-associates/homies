@@ -61,5 +61,5 @@ export const rick: Character = {
     long: ['The build outlived its own civilization.', 'I aged the clock to make this look fast.'],
     done: ['Done. Bill the parallel me.', 'Morty, we’re leaving before it gets ideas.'],
   },
-  credit: 'Cropped and reduced from https://en.wikipedia.org/wiki/File:Rick_Sanchez.png',
+  credit: 'Nano Banana 2 on fal, from supplied expressions based on https://en.wikipedia.org/wiki/File:Rick_Sanchez.png',
 }
