@@ -11,7 +11,7 @@ import { plankton } from './characters/plankton'
 import { patrick } from './characters/patrick'
 import { gary } from './characters/gary'
 
-export const buddies = {
+export const homies = {
   towelie,
   pc,
   randy,
@@ -24,7 +24,7 @@ export const buddies = {
   patrick,
   gary,
 }
-export const roster = Object.keys(buddies) as Buddy[]
+export const roster = Object.keys(homies) as Buddy[]
 
 const names = new Map<string, Buddy>()
 const aliases: Record<Buddy, string[]> = {
@@ -41,29 +41,29 @@ const aliases: Record<Buddy, string[]> = {
   gary: ['snail', 'gary the snail', "spongebob's snail"],
 }
 for (const id of roster) {
-  for (const name of [id, buddies[id].name, ...aliases[id]]) names.set(name.toLowerCase(), id)
+  for (const name of [id, homies[id].name, ...aliases[id]]) names.set(name.toLowerCase(), id)
 }
 
 export function menu(current: Preferences) {
   return [
-    'Pick a buddy by name or number, e.g. /buddies gary or /buddies 11.',
+    'Pick a homie by name or number, e.g. /homies gary or /homies 11.',
     ...roster.map((id, i) => {
       const mark = !current.hidden && current.buddy === id ? '✓' : ' '
-      return `${mark} ${String(i + 1).padStart(2)}  ${buddies[id].name.padEnd(21)}  ${id}`
+      return `${mark} ${String(i + 1).padStart(2)}  ${homies[id].name.padEnd(21)}  ${id}`
     }),
-    'Try /buddies random, /buddies react, or /buddies help.',
+    'Try /homies random, /homies react, or /homies help.',
   ].join('\n')
 }
 
 export const defaults: Preferences = { buddy: 'towelie', hidden: false, muted: false }
 export const help = [
-  '/buddies list shows the roster. /buddies cycles, /buddies random picks a different one.',
-  '/buddies react previews the current reaction. /buddies say requests a quip.',
-  '/buddies dance, pose, look or yell selects PC Principal. /buddies pc restores the portrait.',
-  '/buddies still or auto controls motion. /buddies mute or unmute controls chatter.',
-  '/buddies off restores the native buddy. /buddies on brings your selection back.',
-  '/buddies provider shows the last reply source. /buddies models lists fallback options.',
-  '/buddies model <ID or number> picks a fallback. /buddies local or haiku switches dialogue mode.',
+  '/homies list shows the roster. /homies cycles, /homies random picks a different one.',
+  '/homies react previews the current reaction. /homies say requests a quip.',
+  '/homies pc-dance, pose, look or yell selects PC Principal. /homies pc restores the portrait.',
+  '/homies still or auto controls motion. /homies mute or unmute controls chatter.',
+  '/homies off restores the native buddy. /homies on brings your selection back.',
+  '/homies provider shows the last reply source. /homies models lists fallback options.',
+  '/homies model <ID or number> picks a fallback. /homies local or haiku switches dialogue mode.',
 ].join('\n')
 
 export function choose(current: Preferences, raw: string): Preferences | undefined {

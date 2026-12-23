@@ -4,15 +4,15 @@ import type { TestBody } from 'claude-code/testing'
 const start = { cwd: '/', surface: 'terminal', isInteractive: true } as const
 const command = (args: string) =>
   ({
-    command: 'buddies',
+    command: 'homies',
     args,
     origin: { kind: 'composer' },
     presentation: { columns: 100, isFullscreen: true },
   }) as const
-const path = '/home/test/config/buddies/preferences.json'
-const providerPath = '/home/test/config/buddies/provider.json'
+const path = '/home/test/config/homies/preferences.json'
+const providerPath = '/home/test/config/homies/provider.json'
 const cell = {
-  plugin: 'buddies',
+  plugin: 'homies',
   component: 'AbovePrompt',
   surface: 'desktop',
   props: {
@@ -28,7 +28,7 @@ const cell = {
 
 function setup(on: Parameters<TestBody>[1], saved = '', override = '', apiKey = '') {
   const clock = mock.clock(on)
-  mock.env(on, { HOME: '/home/test', BUDDIES_CHARACTER: override })
+  mock.env(on, { HOME: '/home/test', HOMIES_CHARACTER: override })
   const disk = { saved, writes: 0, version: saved ? 1 : 0, conflict: false }
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', (_, e) => ({ value: { command: e.name } }))
@@ -196,7 +196,7 @@ test('a 1Password apiKey is resolved by op without going into arguments', async 
   on('process.run', (_, e) => {
     calls++
     expect(e.argv.slice(0, 4)).toEqual(['op', 'run', '--', 'curl'])
-    expect(e.init?.env?.BUDDIES_BEARER).toBe(ref)
+    expect(e.init?.env?.HOMIES_BEARER).toBe(ref)
     expect(e.argv.join(' ')).not.toContain(ref)
     return {
       value: {

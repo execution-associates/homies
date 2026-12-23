@@ -1,15 +1,15 @@
 import type { EngineInterface, Register, Timer } from 'claude-code'
-import { buddies, choose, defaults, help, menu } from './buddies'
+import { homies, choose, defaults, help, menu } from './homies'
 import { makePicker, promptTopic, toolTopic } from './lines'
 import type { Topic } from './profile'
-import { currentFrame, play, reset, stop, type Player } from './playback'
-import { configure, generate, scene, subjectOf, voiceCommand, type Voice } from './dialogue'
+import { currentFrame, idleMotion, play, reset, stop, type Player } from './playback'
+import { configure, generate, subjectOf, voiceCommand, type Voice } from './dialogue'
 import { readPreferences, samePreferences, savePreferences, savedVersion } from './preferences'
 import type { Preferences } from '../types'
 
-const prefs = { plugin: 'buddies', key: 'preferences' } as const
-const speech = { plugin: 'buddies', key: 'speech' } as const
-const caption = { plugin: 'buddies', key: 'caption' } as const
+const prefs = { plugin: 'homies', key: 'preferences' } as const
+const speech = { plugin: 'homies', key: 'speech' } as const
+const caption = { plugin: 'homies', key: 'caption' } as const
 const display = (text: string) => ({ text, isTextDisplayOnly: true as const })
 
 // Fit a whole remark above the prompt. Never leave half a punchline on screen.
@@ -42,15 +42,7 @@ type Chatter = {
   visible: boolean
   voice: Voice
   subject: string
-  history: { topic: Topic; count: number }[]
   revision: number
-}
-
-function remember(chat: Chatter, topic: Topic) {
-  const last = chat.history.at(-1)
-  if (last?.topic === topic) last.count++
-  else chat.history.push({ topic, count: 1 })
-  if (chat.history.length > 6) chat.history.shift()
 }
 
 async function say(
@@ -70,7 +62,7 @@ async function say(
   if (!manual && now < chat.nextAt) return
   chat.nextAt = now + 22000 + Math.floor(Math.random() * 23000)
   const revision = ++chat.revision
-  const subject = scene(chat.subject, chat.history)
+  const subject = chat.subject
   // Tool results and the main turn never wait for the dialogue model.
   if (!manual && !chat.voice.local) {
     $.clock.after(1, () => {
@@ -102,7 +94,7 @@ async function deliver(
     if (!cleared.isSet) return
     // Pick once per finished quip. Resizing or repainting must keep the same line.
     const { value: last = 0 } = await $.state.get(caption)
-    const count = buddies[value.buddy].idle.length
+    const count = homies[value.buddy].idle.length
     const offset = 1 + Math.floor(Math.random() * (count - 1))
     await $.state.set(caption, (last + offset) % count)
   })
@@ -111,7 +103,7 @@ async function deliver(
     if (value.buddy === 'pc') {
       const move =
         topic === 'recovered' || (topic === 'done' && Math.random() < 0.1)
-          ? 'dance'
+          ? 'pc-dance'
           : topic === 'failedTest' || topic === 'error' || text.includes('PA*')
             ? 'yell'
             : 'look'
@@ -140,12 +132,7 @@ function watchIdle($: EngineInterface, chat: Chatter) {
       }
     }
     if (value.still) return
-    const roll = Math.random()
-    if (value.buddy === 'pc') {
-      await play($, chat.player, 'pc', roll < 0.03 ? 'dance' : roll < 0.23 ? 'yell' : roll < 0.45 ? 'blink' : 'look')
-    } else {
-      await play($, chat.player, value.buddy, roll < 0.4 ? 'blink' : 'look')
-    }
+    await play($, chat.player, value.buddy, idleMotion(value.buddy, Math.random()))
   })
 }
 
@@ -165,12 +152,12 @@ function startup($: EngineInterface, selection: Selection) {
   selection.starting ??= (async () => {
     const [home, ...names] = await Promise.all([
       $.env.get('HOME'),
-      $.env.get('BUDDIES_CHARACTER'),
+      $.env.get('HOMIES_CHARACTER'),
       $.env.get('PORTAL_BUDDY'),
       $.env.get('SOUTH_PARK_BUDDY'),
     ])
     selection.preferencesPath = home?.startsWith('/')
-      ? `${home}/config/buddies/preferences.json`
+      ? `${home}/config/homies/preferences.json`
       : undefined
     const saved = (await readPreferences($, selection.preferencesPath)) ?? defaults
     const name = names.find(Boolean)
@@ -265,7 +252,6 @@ export const register: Register = (on, options) => {
     visible: false,
     voice: { local: options.voice === 'local', recent: [] },
     subject: '',
-    history: [],
     revision: 0,
   }
   let tests = 0
@@ -276,10 +262,10 @@ export const register: Register = (on, options) => {
     // A hot reload drops the old clock. Clear the bubble it would have dismissed.
     chat.timer?.cancel()
     const register = $.command.register({
-      name: 'buddies',
+      name: 'homies',
       aliases: ['park', 'portal'],
-      description: 'Switch buddies or use /buddies list to see all eleven.',
-      argumentHint: '[list | character | random | react | say | off | help]',
+      description: 'Switch homies or use /homies list to see all eleven.',
+      argumentHint: '[list | character | random | react | pc-dance | say | off | help]',
     })
     // Each call waits on a busy main thread during launch, so make them together.
     await Promise.all([
@@ -293,7 +279,7 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  on('command.run', { command: 'buddies' }, async ($, e) => {
+  on('command.run', { command: 'homies' }, async ($, e) => {
     const { value = defaults } = await $.state.get(prefs)
     const raw = e.args.trim()
     const args = raw.toLowerCase()
@@ -309,20 +295,20 @@ export const register: Register = (on, options) => {
       )
     }
     if (args === 'say') {
-      if (value.hidden) return display('Buddy hidden. Use /buddies on first.')
+      if (value.hidden) return display('Homie hidden. Use /homies on first.')
       const joke = await say($, chat, chat.topic, 1, true)
       return display(
         joke
-          ? `${buddies[value.buddy].name}  ·  ${joke}`
+          ? `${homies[value.buddy].name}  ·  ${joke}`
           : (chat.voice.last ?? 'No new line this time.'),
       )
     }
     if (args === 'react') {
-      if (value.hidden) return display('Buddy hidden. Use /buddies on first.')
+      if (value.hidden) return display('Homie hidden. Use /homies on first.')
       const played = await play($, player, value.buddy, value.buddy === 'pc' ? 'look' : 'react')
-      return display(played ? `${buddies[value.buddy].name}  ·  Reaction` : 'Reaction unavailable.')
+      return display(played ? `${homies[value.buddy].name}  ·  Reaction` : 'Reaction unavailable.')
     }
-    const show = args === 'dance' || args === 'pose' || args === 'look' || args === 'yell'
+    const show = args === 'pc-dance' || args === 'pose' || args === 'look' || args === 'yell'
     const choice = choose(value, show ? 'pc' : args)
     if (!choice) return display(help)
     selection.commands++
@@ -330,14 +316,14 @@ export const register: Register = (on, options) => {
     await apply($, chat, value, choice)
     const saved = await savePreferences($, selection.preferencesPath, args, choice)
     selection.commands++
-    if (!saved) $.ui.toast('Choice applies here only. Check ~/config/buddies/preferences.json.')
-    if (choice.hidden) return display('Buddy hidden. Use /buddies on to bring it back.')
+    if (!saved) $.ui.toast('Choice applies here only. Check ~/config/homies/preferences.json.')
+    if (choice.hidden) return display('Homie hidden. Use /homies on to bring it back.')
     if (show) {
       if (!(await play($, player, 'pc', args)))
         return display('Could not load the frames. Showing the portrait.')
       const titles = {
-        dance: 'Clear the gym floor, bro.',
-        pose: 'Mic pose. /buddies pc restores the portrait.',
+        'pc-dance': 'Clear the gym floor, bro.',
+        pose: 'Mic pose. /homies pc restores the portrait.',
         look: 'You serious, bro?',
         yell: 'BRO!',
       }
@@ -345,7 +331,7 @@ export const register: Register = (on, options) => {
     }
     const movement = choice.still ? 'Still' : 'Auto'
     return display(
-      `${buddies[choice.buddy].name}  ·  ${choice.muted ? 'Muted' : 'Chatter on'}  ·  ${movement}`,
+      `${homies[choice.buddy].name}  ·  ${choice.muted ? 'Muted' : 'Chatter on'}  ·  ${movement}`,
     )
   })
 
@@ -363,7 +349,6 @@ export const register: Register = (on, options) => {
     chat.revision++
     if (e.reason === 'clear') {
       chat.subject = ''
-      chat.history = []
       chat.voice.recent = []
       chat.topic = 'hello'
       chat.followUp = false
@@ -386,10 +371,7 @@ export const register: Register = (on, options) => {
       chat.followUp = false
       chat.revision++
       chat.subject = subjectOf(e.text)
-      chat.history = []
-      const topic = promptTopic(e.text)
-      remember(chat, topic)
-      await say($, chat, topic, 0.28)
+      await say($, chat, promptTopic(e.text), 0.28)
     }
     return result
   })
@@ -403,14 +385,10 @@ export const register: Register = (on, options) => {
       const recovered = failed && !result.isError
       failed = result.isError === true
       const outcome = failed ? 'failedTest' : recovered ? 'recovered' : retry ? 'retry' : 'test'
-      remember(chat, outcome)
       await say($, chat, outcome, failed || recovered ? 1 : 0.65)
     } else if (result.isError) {
-      remember(chat, 'error')
       await say($, chat, 'error', 0.8)
     } else if (topic) {
-      if (!chat.subject && e.tool === 'Bash') chat.subject = subjectOf(e.command)
-      remember(chat, topic)
       await say($, chat, topic, topic === 'read' ? 0.1 : 0.35)
     }
     return result
@@ -458,7 +436,7 @@ export const register: Register = (on, options) => {
       const value = await preferences($, selection)
       if (value.hidden) return next(e)
       const { Box, Svg, Text } = $.ui.resolve(e)
-      const buddy = buddies[value.buddy]
+      const buddy = homies[value.buddy]
       const [{ value: index = 0 }, { value: comment }, png] = await Promise.all([
         $.state.get(caption),
         $.state.get(speech),
@@ -500,7 +478,7 @@ export const register: Register = (on, options) => {
     if (value.hidden || maxColumns < 6) return next(e)
 
     const { Box, Image, Text } = $.ui.resolve(e)
-    const buddy = buddies[value.buddy]
+    const buddy = homies[value.buddy]
     const fileName = value.buddy === 'pc' ? 'pc-principal.png' : value.buddy + '.png'
     const [{ value: index = 0 }, { value: comment }, png] = await Promise.all([
       $.state.get(caption),

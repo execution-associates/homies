@@ -1,11 +1,12 @@
 import type { EngineInterface, Timer } from 'claude-code'
 import type { Buddy, Motion } from '../types'
 
-const motion = { plugin: 'buddies', key: 'motion' } as const
+const motion = { plugin: 'homies', key: 'motion' } as const
 
 type Frame = { png: string; ms: number }
 export type Player = {
-  dance?: Frame[]
+  pcDance?: Frame[]
+  wheelbarrow?: string[]
   faces: Map<Buddy, string[]>
   buddy?: Buddy
   sequence?: Frame[]
@@ -51,7 +52,16 @@ const speech: Record<Exclude<Buddy, 'pc'>, Beat[]> = {
   gary: [[1, 420], [0, 180], [2, 550], [3, 130]],
 }
 
-function expression(buddy: Buddy, mode: Exclude<Motion, 'dance' | 'pose'>): Beat[] {
+export function idleMotion(buddy: Buddy, roll: number): Motion {
+  if (roll < 0.03) {
+    if (buddy === 'pc') return 'pc-dance'
+    if (buddy === 'randy') return 'randy-wheelbarrow'
+  }
+  if (buddy === 'pc') return roll < 0.23 ? 'yell' : roll < 0.45 ? 'blink' : 'look'
+  return roll < 0.4 ? 'blink' : 'look'
+}
+
+function expression(buddy: Buddy, mode: Exclude<Motion, 'pc-dance' | 'randy-wheelbarrow' | 'pose'>): Beat[] {
   switch (mode) {
     case 'blink':
       return [[0, 150], [3, buddy === 'towelie' ? 245 : 130], [0, 160]]
@@ -69,19 +79,27 @@ function expression(buddy: Buddy, mode: Exclude<Motion, 'dance' | 'pose'>): Beat
   }
 }
 
+async function pictures($: EngineInterface, name: string, count: number): Promise<string[]> {
+  const data = JSON.parse(await $.fs.read(`${$.plugin.root}/assets/${name}.json`))
+  if (!Array.isArray(data) || data.length !== count || !data.every(validPng))
+    throw Error('Invalid portrait set')
+  return data
+}
+
 async function load($: EngineInterface, player: Player, buddy: Buddy, mode: Motion): Promise<Frame[]> {
-  if (mode !== 'dance' && mode !== 'pose') {
+  if (mode === 'randy-wheelbarrow') {
+    const stills = (player.wheelbarrow ??= await pictures($, mode, 4))
+    return [{ png: stills[Math.floor(Math.random() * stills.length)]!, ms: 2600 }]
+  }
+  if (mode !== 'pc-dance' && mode !== 'pose') {
     let faces = player.faces.get(buddy)
     if (!faces) {
-      const data = JSON.parse(await $.fs.read(`${$.plugin.root}/assets/${buddy}-reactions.json`))
-      if (!Array.isArray(data) || data.length !== 6 || !data.every(validPng))
-        throw Error('Invalid expressions')
-      faces = data
+      faces = await pictures($, `${buddy}-reactions`, 6)
       player.faces.set(buddy, faces)
     }
     return expression(buddy, mode).map(([index, ms]) => ({ png: faces[index]!, ms }))
   }
-  if (!player.dance) {
+  if (!player.pcDance) {
     const data = await $.fs.read(`${$.plugin.root}/assets/pc-dance.json`)
     const frames: Frame[] = JSON.parse(data)
     if (
@@ -92,10 +110,10 @@ async function load($: EngineInterface, player: Player, buddy: Buddy, mode: Moti
     ) {
       throw Error('Invalid frame sequence')
     }
-    player.dance = frames
+    player.pcDance = frames
   }
   // Index 96 matches the uploaded microphone pose at frame 239 in the source.
-  return mode === 'pose' ? [player.dance[96]!] : player.dance
+  return mode === 'pose' ? [player.pcDance[96]!] : player.pcDance
 }
 
 function schedule(
@@ -124,7 +142,7 @@ async function advance(
   const now = await $.clock.now()
   if (player.serial !== serial || !player.sequence || player.current === undefined) return
   // Only the dance tracks video time. Each short expression needs its own time on screen.
-  const dancing = player.sequence === player.dance
+  const dancing = player.sequence === player.pcDance
   let index = player.current + 1
   if (dancing) {
     for (; index < player.sequence.length; index++) {
@@ -187,6 +205,6 @@ export async function currentFrame(
   player.target = { requestId, key }
   return {
     png: player.sequence[player.current]!.png,
-    fullBody: value === 'dance' || value === 'pose' || buddy === 'pc',
+    fullBody: buddy === 'pc' || value === 'randy-wheelbarrow',
   }
 }

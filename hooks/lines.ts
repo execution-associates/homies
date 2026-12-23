@@ -1,6 +1,6 @@
 import type { ToolCallInput } from 'claude-code'
 import type { Buddy } from '../types'
-import { buddies } from './buddies'
+import { homies } from './homies'
 import type { Topic } from './profile'
 
 // Only classify the task. The original text, paths and command never leave this module.
@@ -46,7 +46,7 @@ export function makePicker() {
   const last = new Map<string, string>()
   return (buddy: Buddy, topic: Topic) => {
     const key = buddy + '.' + topic
-    const profile = buddies[buddy]
+    const profile = homies[buddy]
     const choices = profile.lines[topic].filter((line) => line !== last.get(key))
     const line = choices[Math.floor(Math.random() * choices.length)]!
     last.set(key, line)

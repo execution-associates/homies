@@ -3,14 +3,14 @@ import type { TestBody } from 'claude-code/testing'
 
 const cell = (maxColumns = 28, isWorking = false) =>
   ({
-    plugin: 'buddies',
+    plugin: 'homies',
     surface: 'terminal',
     component: 'BesidePrompt',
     props: { maxColumns, isWorking, floatColumns: 70, floatRows: 6, view: {} },
   }) as const
 const remote = <S extends 'desktop' | 'mobile' | 'vscode'>(surface: S) =>
   ({
-    plugin: 'buddies',
+    plugin: 'homies',
     surface,
     component: 'AbovePrompt',
     props: {
@@ -26,7 +26,7 @@ const remote = <S extends 'desktop' | 'mobile' | 'vscode'>(surface: S) =>
 const start = { cwd: '/', isInteractive: true, surface: 'terminal' } as const
 const command = (args = '') =>
   ({
-    command: 'buddies',
+    command: 'homies',
     args,
     origin: { kind: 'composer' },
     presentation: { isFullscreen: true, columns: 96 },
@@ -34,7 +34,7 @@ const command = (args = '') =>
 
 function setup(on: Parameters<TestBody>[1], initial = '') {
   const files: string[] = []
-  mock.env(on, { BUDDIES_CHARACTER: initial })
+  mock.env(on, { HOMIES_CHARACTER: initial })
   on('model.complete', () => ({
     value: {
       isAnswered: false,
@@ -90,7 +90,7 @@ test('a PC session cycles through Randy and Rick, keeping its choice across a re
   expect(files[1]).toMatch(/\/assets\/randy\.png$/)
   await $.session.start(start)
   const help = await $.command.run(command('unknown'))
-  expect(help.text).toMatch(/\/buddies pc/)
+  expect(help.text).toMatch(/\/homies pc/)
   expect(await ui.find({ text: 'Randy Marsh' })).toBeDefined()
   await $.command.run(command())
   expect(await ui.find({ text: 'Rick Sanchez' })).toBeDefined()
@@ -100,7 +100,7 @@ test('a PC session cycles through Randy and Rick, keeping its choice across a re
   await ui.unmount()
 })
 
-test('all eleven buddies are listed, selectable by number, and cycle back to the first', async ($, on) => {
+test('all eleven homies are listed, selectable by number, and cycle back to the first', async ($, on) => {
   setup(on)
   await $.session.start(start)
   const menu = await $.command.run(command('list'))
@@ -115,7 +115,7 @@ test('all eleven buddies are listed, selectable by number, and cycle back to the
   }
   expect((await $.command.run(command())).text).toContain('Towelie')
   expect((await $.command.run(command('random'))).text).not.toContain('Towelie')
-  expect((await $.command.run(command('12'))).text).toContain('/buddies list')
+  expect((await $.command.run(command('12'))).text).toContain('/homies list')
 })
 
 test('familiar spellings and full names map to the same characters', async ($, on) => {

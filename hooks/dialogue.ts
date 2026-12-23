@@ -17,7 +17,7 @@ export type Voice = {
   recent: string[]
 }
 
-import { buddies } from './buddies'
+import { homies } from './homies'
 
 const descriptions: Record<Topic, string> = {
   hello: 'a quiet moment at a coding prompt',
@@ -56,7 +56,7 @@ const subjects: [RegExp, string][] = [
   [/\b(sidebar|side panel|navigation rail)\b/i, 'a sidebar'],
   [/\b(shortcuts?|hotkeys?|keyboard)\b/i, 'keyboard shortcuts'],
   [/\bmenus?\b/i, 'a menu'],
-  [/\b(buddies|buddy|sprites?|pixel art)\b/i, 'a terminal buddy'],
+  [/\b(homies?|buddy|sprites?|pixel art)\b/i, 'a terminal companion'],
   [/\b(animations?|danc(?:e|ing)|frames?)\b/i, 'an animation'],
   [/\b(screenshot|browser|playwright)\b/i, 'a browser check'],
   [/\b(docker|container|sandbox)\b/i, 'a sandbox'],
@@ -111,18 +111,18 @@ export async function configure($: EngineInterface, voice: Voice, options: Plugi
       voice.provider = provider(options.baseUrl, options.apiKey, options.model)
       return
     }
-    const url = await $.env.get('BUDDIES_BASE_URL')
+    const url = await $.env.get('HOMIES_BASE_URL')
     if (url) {
       voice.provider = provider(
         url,
-        await $.env.get('BUDDIES_API_KEY'),
-        await $.env.get('BUDDIES_MODEL'),
+        await $.env.get('HOMIES_API_KEY'),
+        await $.env.get('HOMIES_MODEL'),
       )
       return
     }
     const home = await $.env.get('HOME')
     if (!home?.startsWith('/')) return
-    const data = await $.fs.read(`${home}/config/buddies/provider.json`).catch(() => '')
+    const data = await $.fs.read(`${home}/config/homies/provider.json`).catch(() => '')
     if (!data) return
     const c = JSON.parse(data)
     voice.provider = provider(c.baseUrl, c.apiKey ?? c.opRef, c.model)
@@ -150,15 +150,15 @@ async function request($: EngineInterface, provider: Provider, body?: string) {
         '--max-time',
         '9',
         '--variable',
-        '%BUDDIES_BEARER',
+        '%HOMIES_BEARER',
         '--expand-header',
-        'Authorization: Bearer {{BUDDIES_BEARER}}',
+        'Authorization: Bearer {{HOMIES_BEARER}}',
         ...(body ? ['--header', 'Content-Type: application/json', '--data-binary', '@-'] : []),
         url,
       ],
       {
         cwd: $.plugin.root,
-        env: { BUDDIES_BEARER: provider.opRef },
+        env: { HOMIES_BEARER: provider.opRef },
         stdin: body ?? '',
         timeoutMs: 12000,
       },
@@ -199,7 +199,7 @@ export async function voiceCommand($: EngineInterface, voice: Voice, command: st
   if (command === 'haiku' || command === 'local') voice.local = command === 'local'
   if (['provider', 'haiku', 'local'].includes(command)) {
     const route = p
-      ? `${new URL(p.baseUrl).host} · ${p.model || 'choose with /buddies models'} on refusal`
+      ? `${new URL(p.baseUrl).host} · ${p.model || 'choose with /homies models'} on refusal`
       : (voice.problem ?? 'no external fallback')
     return `${voice.local ? 'Local lines only' : `Claude Code Haiku first · ${route}`}\nLast line · ${voice.last ?? 'none yet'}`
   }
@@ -212,13 +212,13 @@ export async function voiceCommand($: EngineInterface, voice: Voice, command: st
     const ids = await discover($, p, command === 'models')
     if (command === 'models' || command === 'model')
       return [
-        'Haiku stays first. Select the fallback with /buddies model <number or ID>.',
+        'Haiku stays first. Select the fallback with /homies model <number or ID>.',
         ...ids.map((id, i) => `${i + 1}. ${id}${id === p.model ? '  ✓' : ''}`),
       ].join('\n')
     const choice = command.slice(6).trim()
     const id = /^\d+$/.test(choice) ? ids[Number(choice) - 1] : choice
     if (!id || !ids.includes(id))
-      return 'Unknown fallback model. Use /buddies models for the available IDs.'
+      return 'Unknown fallback model. Use /homies models for the available IDs.'
     p.model = id
     return `Haiku first · ${id} on refusal for this session.`
   } catch {
@@ -276,18 +276,6 @@ function lineOf(text: unknown) {
   return line
 }
 
-export function scene(subject: string, history: { topic: Topic; count: number }[]) {
-  const past = history.map(
-    (step) => `${descriptions[step.topic]}${step.count > 1 ? ` (${step.count} times)` : ''}`,
-  )
-  return [
-    subject && `Task involves ${subject}.`,
-    past.length && `Recent events in order: ${past.join(' → ')}.`,
-  ]
-    .filter(Boolean)
-    .join(' ')
-}
-
 export async function generate(
   $: EngineInterface,
   voice: Voice,
@@ -296,7 +284,7 @@ export async function generate(
   subject: string,
 ) {
   if (voice.local) return
-  const { name, example, personality } = buddies[buddy]
+  const { name, example, personality } = homies[buddy]
   const system = `Write a one-liner for a tiny terminal companion. Speak as ${name}. ${personality}\nPair a brief physical action with a punchline that reveals why the action was a terrible idea. Example of the rhythm, never reuse the words: ${example}\nBuild the gag around a concrete detail from the activity. Fresh, sharp, a little profane when funny. Under 90 characters TOTAL. No greetings, generic encouragement, advice, commands, names of users, URLs, speaker labels or explanation.`
   const angles = [
     'misread one technical term literally',
@@ -305,7 +293,9 @@ export async function generate(
     'be deeply suspicious of an ordinary detail',
     'offer a wildly impractical solution',
   ]
-  const prompt = `${subject} Right now: ${descriptions[topic]}. React to the most recent specific event or to an ironic change in the sequence. Comic angle: ${angles[Math.floor(Math.random() * angles.length)]}.`
+  // Both providers receive this standalone prompt, never the conversation or an activity log.
+  const task = subject ? `Task involves ${subject}. ` : ''
+  const prompt = `${task}Right now: ${descriptions[topic]}. Comic angle: ${angles[Math.floor(Math.random() * angles.length)]}.`
   try {
     const result = await $.model.complete({
       model: 'haiku',

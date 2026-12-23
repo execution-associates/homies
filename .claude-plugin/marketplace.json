@@ -1,8 +1,8 @@
 {
-  "name": "buddies",
+  "name": "homies",
   "description": "Switch between eleven terminal companions with original reactions and task-aware dialogue.",
   "owner": { "name": "Execution Associates" },
   "plugins": [
-    { "name": "buddies", "source": "./" }
+    { "name": "homies", "source": "./" }
   ]
 }

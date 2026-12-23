@@ -10,7 +10,7 @@ export type Buddy =
   | 'plankton'
   | 'patrick'
   | 'gary'
-export type Motion = 'dance' | 'pose' | 'look' | 'yell' | 'blink' | 'talk' | 'react'
+export type Motion = 'pc-dance' | 'randy-wheelbarrow' | 'pose' | 'look' | 'yell' | 'blink' | 'talk' | 'react'
 export type Preferences = {
   buddy: Buddy
   muted: boolean
@@ -20,7 +20,7 @@ export type Preferences = {
 
 declare module 'claude-code' {
   interface PluginState {
-    buddies: {
+    homies: {
       preferences: Preferences
       motion: Motion | null
       caption: number

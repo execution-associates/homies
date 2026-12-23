@@ -1,23 +1,24 @@
 import { test, expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
+import { idleMotion } from '../hooks/playback'
 
 const start = { cwd: '/', surface: 'terminal', isInteractive: true } as const
 const command = (args: string) =>
   ({
-    command: 'buddies',
+    command: 'homies',
     args,
     origin: { kind: 'composer' },
     presentation: { isFullscreen: true, columns: 115 },
   }) as const
 const beside = {
-  plugin: 'buddies',
+  plugin: 'homies',
   surface: 'terminal',
   component: 'BesidePrompt',
   requestId: 'beside',
   props: { maxColumns: 30, floatColumns: 40, floatRows: 7, isWorking: false, view: {} },
 } as const
 const compact = {
-  plugin: 'buddies',
+  plugin: 'homies',
   surface: 'terminal',
   component: 'AbovePrompt',
   requestId: 'band',
@@ -38,11 +39,13 @@ function setup(on: Parameters<TestBody>[1], buddy = 'pc', denied = 0) {
   const clock = mock.clock(on)
   const swapped: string[] = []
   const loaded: string[] = []
-  mock.env(on, { BUDDIES_CHARACTER: buddy })
+  mock.env(on, { HOMIES_CHARACTER: buddy })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('fs.read', (_, e) => {
     loaded.push(e.path)
+    if (e.path.endsWith('randy-wheelbarrow.json'))
+      return { value: JSON.stringify(Array(4).fill(png)) }
     if (e.path.endsWith('pc-dance.json'))
       return { value: JSON.stringify(Array.from({ length: 100 }, () => ({ png, ms: 50 }))) }
     if (e.path.endsWith('-reactions.json')) return { value: JSON.stringify(Array(6).fill(png)) }
@@ -57,7 +60,7 @@ function setup(on: Parameters<TestBody>[1], buddy = 'pc', denied = 0) {
     return { value: {} }
   })
   const motions: unknown[] = []
-  on('state.set', { plugin: 'buddies', key: 'motion' }, (_, e, next) => {
+  on('state.set', { plugin: 'homies', key: 'motion' }, (_, e, next) => {
     motions.push(e.value)
     return next(e)
   })
@@ -81,11 +84,19 @@ for (const slot of [beside, compact]) {
   })
 }
 
+test('rare idle rolls select only the matching character’s cameo', () => {
+  expect(idleMotion('randy', 0.029)).toBe('randy-wheelbarrow')
+  expect(idleMotion('randy', 0.03)).toBe('blink')
+  expect(idleMotion('pc', 0.029)).toBe('pc-dance')
+  expect(idleMotion('pc', 0.03)).toBe('yell')
+  expect(idleMotion('morty', 0)).toBe('blink')
+})
+
 test('a dance swaps the image, a held pose stays put, and switching cancels playback', async ($, on) => {
   const { clock, swapped, loaded } = setup(on)
   await $.session.start(start)
   const ui = await $.ui.mount(beside)
-  await $.command.run(command('dance'))
+  await $.command.run(command('pc-dance'))
   expect(await ui.find({ type: 'Image' })).toMatchObject({ key: 'clip-pc-30', props: { rows: 6 } })
   await clock.advance(500)
   expect(swapped.length).toBeGreaterThan(2)
@@ -232,7 +243,7 @@ test('a dance keeps drawing after one refused frame swap', async ($, on) => {
   const { clock, swapped } = setup(on, 'pc', 1)
   await $.session.start(start)
   const ui = await $.ui.mount(beside)
-  await $.command.run(command('dance'))
+  await $.command.run(command('pc-dance'))
   await clock.advance(1000)
   expect(swapped.length).toBeGreaterThan(10)
   await ui.unmount()

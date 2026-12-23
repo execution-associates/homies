@@ -1,13 +1,13 @@
 {
-  "name": "buddies",
-  "version": "1.0.11",
+  "name": "homies",
+  "version": "1.1.0",
   "author": { "name": "Execution Associates" },
   "license": "UNLICENSED",
-  "description": "Pick one of eleven buddies beside the Claude Code prompt. Use /buddies list to see the roster. Haiku writes occasional in-character comments.",
+  "description": "Pick one of eleven homies beside the Claude Code prompt. Use /homies list to see the roster. Haiku writes occasional in-character comments.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "voice": {
-      "type": "string", "title": "Buddy dialogue", "description": "Use Claude Code's Haiku first or use only bundled lines.",
+      "type": "string", "title": "Homie dialogue", "description": "Use Claude Code's Haiku first or use only bundled lines.",
       "options": ["haiku", "local"], "default": "haiku"
     },
     "baseUrl": {
@@ -17,7 +17,7 @@
       "type": "string", "title": "Fallback API key", "description": "Bearer key or op://vault/item/field reference for the fallback provider.", "sensitive": true
     },
     "model": {
-      "type": "string", "title": "Fallback model", "description": "Choose an exact ID from /buddies models."
+      "type": "string", "title": "Fallback model", "description": "Choose an exact ID from /homies models."
     }
   }
 }

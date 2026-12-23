@@ -1,6 +1,6 @@
 import type { EngineInterface } from 'claude-code'
 import type { Preferences } from '../types'
-import { defaults, roster } from './buddies'
+import { defaults, roster } from './homies'
 
 function parse(text: string): Preferences {
   const data = JSON.parse(text)
