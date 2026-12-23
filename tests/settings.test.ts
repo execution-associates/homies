@@ -2,30 +2,45 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 const start = { cwd: '/', surface: 'terminal', isInteractive: true } as const
-const park = (args: string) => ({
-  command: 'park', args, origin: { kind: 'composer' },
-  presentation: { columns: 100, isFullscreen: true },
-} as const)
-const path = '/home/test/config/park-buddies/preferences.json'
-const providerPath = '/home/test/config/park-buddies/provider.json'
+const command = (args: string) =>
+  ({
+    command: 'buddies',
+    args,
+    origin: { kind: 'composer' },
+    presentation: { columns: 100, isFullscreen: true },
+  }) as const
+const path = '/home/test/config/buddies/preferences.json'
+const providerPath = '/home/test/config/buddies/provider.json'
 const cell = {
-  plugin: 'park-buddies', component: 'BesidePrompt', surface: 'desktop',
+  plugin: 'buddies',
+  component: 'BesidePrompt',
+  surface: 'desktop',
   props: { maxColumns: 30, isWorking: false, floatColumns: 70, floatRows: 7, view: {} },
 } as const
 
 function setup(on: Parameters<TestBody>[1], saved = '', override = '', apiKey = '') {
   const clock = mock.clock(on)
-  mock.env(on, { HOME: '/home/test', SOUTH_PARK_BUDDY: override })
+  mock.env(on, { HOME: '/home/test', BUDDIES_CHARACTER: override })
   const disk = { saved, writes: 0, version: saved ? 1 : 0, conflict: false }
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('fs.exists', (_, e) => ({ value: e.path === path && disk.version !== 0 }))
-  on('fs.stat', () => ({ value: {
-    kind: 'file', version: disk.version, size: disk.saved.length, mtimeMs: 1, isLink: false,
-  } }))
+  on('fs.stat', () => ({
+    value: {
+      kind: 'file',
+      version: disk.version,
+      size: disk.saved.length,
+      mtimeMs: 1,
+      isLink: false,
+    },
+  }))
   on('fs.read', (_, e) => {
     if (e.path === providerPath) {
-      return { value: apiKey ? JSON.stringify({ baseUrl: 'https://example.test/v1', apiKey, model: 'm' }) : '' }
+      return {
+        value: apiKey
+          ? JSON.stringify({ baseUrl: 'https://example.test/v1', apiKey, model: 'm' })
+          : '',
+      }
     }
     expect(e.path).toBe(path)
     return { value: disk.saved }
@@ -53,17 +68,17 @@ test('a fresh process reads its saved character and flags before drawing', async
   expect(await ui.find({ text: 'PC Principal' })).toBeDefined()
   expect(await ui.findAll({ type: 'Text' })).toHaveLength(1)
   expect(disk.writes).toBe(0)
-  expect((await $.command.run(park('on'))).text).toMatch(/PC Principal.*Muted.*Still/)
+  expect((await $.command.run(command('on'))).text).toMatch(/PC Principal.*Muted.*Still/)
   await ui.unmount()
 })
 
 test('only preference changes are saved, with no speech or activity on disk', async ($, on) => {
   const { disk } = setup(on)
   await $.session.start(start)
-  await $.command.run(park('local'))
-  await $.command.run(park('say'))
+  await $.command.run(command('local'))
+  await $.command.run(command('say'))
   expect(disk.writes).toBe(0)
-  for (const option of ['randy', 'mute', 'still', 'off']) await $.command.run(park(option))
+  for (const option of ['randy', 'mute', 'still', 'off']) await $.command.run(command(option))
   expect(JSON.parse(disk.saved)).toEqual({ buddy: 'randy', muted: true, hidden: true, still: true })
 })
 
@@ -72,8 +87,13 @@ test('a shell override and a stale write leave another terminal’s newer select
   await $.session.start(start)
   expect(disk.writes).toBe(0)
   disk.conflict = true
-  expect((await $.command.run(park('mute'))).text).toMatch(/PC Principal.*Muted/)
-  expect(JSON.parse(disk.saved)).toEqual({ buddy: 'randy', muted: true, hidden: false, still: true })
+  expect((await $.command.run(command('mute'))).text).toMatch(/PC Principal.*Muted/)
+  expect(JSON.parse(disk.saved)).toEqual({
+    buddy: 'randy',
+    muted: true,
+    hidden: false,
+    still: true,
+  })
 })
 
 test('a cancelled conversation swap does not import or overwrite another shell’s choice', async ($, on) => {
@@ -81,8 +101,8 @@ test('a cancelled conversation swap does not import or overwrite another shell�
   on('session.end', (_, e) => ({ sessionId: e.sessionId }))
   on('session.load', () => ({ skip: 'cancelled by host' }))
   await $.session.start(start)
-  await $.command.run(park('pc'))
-  await $.command.run(park('mute'))
+  await $.command.run(command('pc'))
+  await $.command.run(command('mute'))
   disk.saved = '{"buddy":"randy"}'
   const writes = disk.writes
   expect((await $.session.load({ messages: [] })).skip).toBe('cancelled by host')
@@ -96,19 +116,34 @@ test('a cancelled conversation swap does not import or overwrite another shell�
 test('every buddy changes idle and working captions after a quip, never on a redraw', async ($, on) => {
   const { clock } = setup(on)
   await $.session.start(start)
-  await $.command.run(park('local'))
-  await $.command.run(park('still'))
+  await $.command.run(command('local'))
+  await $.command.run(command('still'))
   const ui = await $.ui.mount(cell)
   const caption = async (working: boolean) => {
     await ui.redraw({ ...cell.props, isWorking: working })
-    return (await ui.findAll({ type: 'Text' })).slice(1).map(row => row.text).join(' ')
+    return (await ui.findAll({ type: 'Text' }))
+      .slice(1)
+      .map((row) => row.text)
+      .join(' ')
   }
-  for (const buddy of ['towelie', 'pc', 'randy']) {
-    await $.command.run(park(buddy))
+  for (const buddy of [
+    'towelie',
+    'pc',
+    'randy',
+    'rick',
+    'morty',
+    'sahur',
+    'spongebob',
+    'squidward',
+    'plankton',
+    'patrick',
+    'gary',
+  ]) {
+    await $.command.run(command(buddy))
     const idle = await caption(false)
     const working = await caption(true)
     expect(await caption(false)).toBe(idle)
-    await $.command.run(park('say'))
+    await $.command.run(command('say'))
     await clock.advance(8501)
     expect(await caption(false)).not.toBe(idle)
     expect(await caption(true)).not.toBe(working)
@@ -127,7 +162,7 @@ test('a raw key in provider.json goes only to the configured endpoint', async ($
     return { value: { status: 200, ok: true, headers: {}, text: '{"data":[{"id":"m"}]}' } }
   })
   await $.session.start(start)
-  const response = await $.command.run(park('models'))
+  const response = await $.command.run(command('models'))
   expect(response.text).toMatch(/m  ✓/)
   expect(response.text).not.toMatch(/dummy-value/)
   expect(calls).toBe(1)
@@ -140,13 +175,20 @@ test('a 1Password apiKey is resolved by op without going into arguments', async 
   on('process.run', (_, e) => {
     calls++
     expect(e.argv.slice(0, 4)).toEqual(['op', 'run', '--', 'curl'])
-    expect(e.init?.env?.PARK_BEARER).toBe(ref)
+    expect(e.init?.env?.BUDDIES_BEARER).toBe(ref)
     expect(e.argv.join(' ')).not.toContain(ref)
-    return { value: { exitCode: 0, stdout: '{"data":[{"id":"m"}]}', stderr: '',
-      isStdoutTruncated: false, isStderrTruncated: false } }
+    return {
+      value: {
+        exitCode: 0,
+        stdout: '{"data":[{"id":"m"}]}',
+        stderr: '',
+        isStdoutTruncated: false,
+        isStderrTruncated: false,
+      },
+    }
   })
   await $.session.start(start)
-  const response = await $.command.run(park('models'))
+  const response = await $.command.run(command('models'))
   expect(response.text).toMatch(/m  ✓/)
   expect(response.text).not.toContain(ref)
   expect(calls).toBe(1)

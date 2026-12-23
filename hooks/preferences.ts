@@ -1,21 +1,22 @@
 import type { EngineInterface } from 'claude-code'
 import type { Preferences } from '../types'
-import { defaults } from './buddies'
+import { defaults, roster } from './buddies'
 
 function parse(text: string): Preferences {
   const data = JSON.parse(text)
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('Invalid preferences')
   const { buddy = defaults.buddy, hidden = false, muted = false, still = false } = data
-  if (
-    !['towelie', 'pc', 'randy'].includes(buddy) ||
-    [hidden, muted, still].some((v) => typeof v !== 'boolean')
-  ) throw Error('Invalid preferences')
+  if (!roster.includes(buddy) || [hidden, muted, still].some((v) => typeof v !== 'boolean'))
+    throw Error('Invalid preferences')
   return { buddy, hidden, muted, still }
 }
 
 export async function readPreferences($: EngineInterface, path?: string): Promise<Preferences> {
   if (!path) return defaults
-  return $.fs.read(path).then(parse).catch(() => defaults)
+  return $.fs
+    .read(path)
+    .then(parse)
+    .catch(() => defaults)
 }
 
 // Other terminals may be open on different characters. Only save what this command chose.
@@ -43,7 +44,9 @@ export async function savePreferences(
         current.buddy = choice.buddy
         current.hidden = choice.hidden
       }
-      const result = await $.fs.write(path, JSON.stringify(current, null, 2) + '\n', { ifVersion: version })
+      const result = await $.fs.write(path, JSON.stringify(current, null, 2) + '\n', {
+        ifVersion: version,
+      })
       if (result.isSet) return true
     }
   } catch {

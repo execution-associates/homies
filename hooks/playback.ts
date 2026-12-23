@@ -1,13 +1,14 @@
 import type { EngineInterface, Timer } from 'claude-code'
-import type { Buddy, Motion } from '../types'
+import type { Buddy, Motion, Prop } from '../types'
+import { reactions } from './buddies'
 
-const motion = { plugin: 'park-buddies', key: 'motion' } as const
+const motion = { plugin: 'buddies', key: 'motion' } as const
 
 type Frame = { png: string; ms: number }
 export type Player = {
   dance?: Frame[]
   faces?: string[]
-  props?: Record<'lighter' | 'beer', string[]>
+  props?: Partial<Record<Prop, string[]>>
   sequence?: Frame[]
   current?: number
   target?: { requestId: string; key: string }
@@ -31,6 +32,109 @@ export async function reset($: EngineInterface, player: Player) {
 
 function validPng(png: unknown): png is string {
   return typeof png === 'string' && png.startsWith('iVBORw0KGgo') && png.length < 65536
+}
+
+const beats: Record<Prop, [number, number][]> = {
+  lighter: [
+    [0, 180],
+    [1, 80],
+    [0, 160],
+    [1, 70],
+    [2, 150],
+    [3, 350],
+    [2, 140],
+    [3, 400],
+    [0, 190],
+  ],
+  beer: [
+    [0, 240],
+    [1, 270],
+    [2, 310],
+    [3, 530],
+    [2, 260],
+    [3, 450],
+    [1, 230],
+  ],
+  portal: [
+    [0, 140],
+    [1, 120],
+    [2, 150],
+    [3, 380],
+    [2, 160],
+    [3, 220],
+    [2, 130],
+    [1, 120],
+    [0, 90],
+  ],
+  backpack: [
+    [0, 230],
+    [1, 150],
+    [2, 190],
+    [3, 500],
+    [2, 190],
+    [1, 120],
+    [0, 250],
+  ],
+  drum: [
+    [0, 220],
+    [1, 80],
+    [2, 120],
+    [3, 130],
+    [1, 70],
+    [2, 100],
+    [3, 170],
+    [1, 80],
+    [2, 170],
+    [3, 250],
+  ],
+  spatula: [
+    [0, 240],
+    [1, 120],
+    [2, 180],
+    [3, 130],
+    [0, 280],
+    [1, 130],
+    [2, 190],
+    [3, 140],
+    [0, 330],
+  ],
+  clarinet: [
+    [0, 200],
+    [1, 220],
+    [2, 220],
+    [3, 300],
+    [1, 150],
+    [2, 150],
+    [3, 380],
+    [0, 180],
+  ],
+  flask: [
+    [0, 240],
+    [1, 180],
+    [2, 170],
+    [1, 100],
+    [2, 120],
+    [3, 420],
+    [2, 220],
+    [1, 280],
+  ],
+  rock: [
+    [0, 420],
+    [1, 220],
+    [2, 670],
+    [3, 140],
+    [0, 100],
+    [3, 80],
+    [0, 320],
+  ],
+  bowl: [
+    [0, 240],
+    [1, 240],
+    [2, 200],
+    [1, 130],
+    [2, 180],
+    [3, 660],
+  ],
 }
 
 const expressions = {
@@ -57,22 +161,13 @@ const expressions = {
 } as const
 
 async function load($: EngineInterface, player: Player, mode: Motion): Promise<Frame[]> {
-  if (mode === 'lighter' || mode === 'beer') {
-    if (!player.props) {
-      const data = JSON.parse(await $.fs.read(`${$.plugin.root}/assets/props.json`))
-      for (const name of ['lighter', 'beer']) {
-        const frames = data[name]
-        if (!Array.isArray(frames) || frames.length !== 4 || !frames.every(validPng)) {
-          throw Error('Invalid prop frames')
-        }
-      }
-      player.props = data
-    }
-    const frames = player.props![mode]
-    const beats = mode === 'lighter'
-      ? [[0, 180], [1, 80], [0, 160], [1, 70], [2, 150], [3, 350], [2, 140], [3, 400], [0, 190]]
-      : [[0, 240], [1, 270], [2, 310], [3, 530], [2, 260], [3, 450], [1, 230]]
-    return beats.map(([index, ms]) => ({ png: frames[index!]!, ms: ms! }))
+  if (mode !== 'dance' && mode !== 'pose' && mode !== 'look' && mode !== 'yell') {
+    if (!player.props)
+      player.props = JSON.parse(await $.fs.read(`${$.plugin.root}/assets/props.json`))
+    const frames = player.props?.[mode]
+    if (!frames || frames.length !== 4 || !frames.every(validPng))
+      throw Error('Invalid reaction frames')
+    return beats[mode].map(([index, ms]) => ({ png: frames[index]!, ms }))
   }
   if (mode === 'look' || mode === 'yell') {
     if (!player.faces) {
@@ -161,8 +256,8 @@ export async function currentFrame(
 ) {
   const { value } = await $.state.get(motion)
   if (!value || player.current === undefined || !player.sequence) return
-  const owner = value === 'lighter' ? 'towelie' : value === 'beer' ? 'randy' : 'pc'
-  if (buddy !== owner) return
+  if (buddy !== 'pc' && value !== reactions[buddy]) return
+  if (buddy === 'pc' && value in beats) return
   player.target = { requestId, key }
   return {
     png: player.sequence[player.current]!.png,

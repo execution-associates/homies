@@ -1,13 +1,14 @@
 import type { EngineInterface, Register, Timer } from 'claude-code'
-import { buddies, choose, defaults, help } from './buddies'
-import { makePicker, promptTopic, toolTopic, type Topic } from './lines'
+import { buddies, choose, defaults, help, menu, reactions } from './buddies'
+import { makePicker, promptTopic, toolTopic } from './lines'
+import type { Topic } from './profile'
 import { currentFrame, play, reset, stop, type Player } from './playback'
 import { configure, generate, scene, subjectOf, voiceCommand, type Voice } from './dialogue'
 import { readPreferences, savePreferences } from './preferences'
 
-const prefs = { plugin: 'park-buddies', key: 'preferences' } as const
-const speech = { plugin: 'park-buddies', key: 'speech' } as const
-const caption = { plugin: 'park-buddies', key: 'caption' } as const
+const prefs = { plugin: 'buddies', key: 'preferences' } as const
+const speech = { plugin: 'buddies', key: 'speech' } as const
+const caption = { plugin: 'buddies', key: 'caption' } as const
 const display = (text: string) => ({ text, isTextDisplayOnly: true as const })
 
 // Fit a whole remark above the prompt. Never leave half a punchline on screen.
@@ -132,7 +133,7 @@ function watchIdle($: EngineInterface, chat: Chatter) {
     if (value.buddy === 'pc') {
       await play($, chat.player, roll < 0.17 ? 'dance' : roll < 0.38 ? 'yell' : 'look')
     } else if (roll < 0.55) {
-      await play($, chat.player, value.buddy === 'towelie' ? 'lighter' : 'beer')
+      await play($, chat.player, reactions[value.buddy])
     }
   })
 }
@@ -162,10 +163,13 @@ export const register: Register = (on, options) => {
     chat.interactive = e.isInteractive
     await configure($, chat.voice, options)
     const home = await $.env.get('HOME')
-    preferencesPath = home?.startsWith('/') ? `${home}/config/park-buddies/preferences.json` : undefined
+    preferencesPath = home?.startsWith('/') ? `${home}/config/buddies/preferences.json` : undefined
     const saved = await readPreferences($, preferencesPath)
-    const override = await $.env.get('SOUTH_PARK_BUDDY')
-    const initial = override ? choose(saved, override) ?? saved : saved
+    const override =
+      (await $.env.get('BUDDIES_CHARACTER')) ||
+      (await $.env.get('PORTAL_BUDDY')) ||
+      (await $.env.get('SOUTH_PARK_BUDDY'))
+    const initial = override ? (choose(saved, override) ?? saved) : saved
     await $.state.set(prefs, initial, { ifVersion: 0 })
     // A hot reload drops the old clock. Clear the bubble it would have dismissed.
     chat.timer?.cancel()
@@ -173,18 +177,19 @@ export const register: Register = (on, options) => {
     await reset($, player)
     watchIdle($, chat)
     await $.command.register({
-      name: 'park',
-      description: 'Cycle Towelie, PC Principal and Randy. Use /park help for all options',
-      argumentHint:
-        '[towelie | pc | randy | react | dance | pose | look | yell | say | still | auto | mute | unmute | off | on]',
+      name: 'buddies',
+      aliases: ['park', 'portal'],
+      description: 'Switch buddies or use /buddies list to see all eleven.',
+      argumentHint: '[list | character | random | react | say | off | help]',
     })
     return next(e)
   })
 
-  on('command.run', { command: 'park' }, async ($, e) => {
+  on('command.run', { command: 'buddies' }, async ($, e) => {
     const { value = defaults } = await $.state.get(prefs)
     const raw = e.args.trim()
     const args = raw.toLowerCase()
+    if (args === 'list') return display(menu(value))
     if (/^(provider|models|model|haiku|local)(?:\s|$)/.test(args)) {
       if (args === 'local' || args === 'haiku') chat.revision++
       return display(
@@ -196,7 +201,7 @@ export const register: Register = (on, options) => {
       )
     }
     if (args === 'say') {
-      if (value.hidden) return display('Buddy hidden. Use /park on first.')
+      if (value.hidden) return display('Buddy hidden. Use /buddies on first.')
       const joke = await say($, chat, chat.topic, 1, true)
       return display(
         joke
@@ -205,9 +210,8 @@ export const register: Register = (on, options) => {
       )
     }
     if (args === 'react') {
-      if (value.hidden) return display('Buddy hidden. Use /park on first.')
-      const reaction = { pc: 'look', towelie: 'lighter', randy: 'beer' } as const
-      const played = await play($, player, reaction[value.buddy])
+      if (value.hidden) return display('Buddy hidden. Use /buddies on first.')
+      const played = await play($, player, reactions[value.buddy])
       return display(played ? `${buddies[value.buddy].name}  ·  Reaction` : 'Reaction unavailable.')
     }
     const show = args === 'dance' || args === 'pose' || args === 'look' || args === 'yell'
@@ -218,16 +222,17 @@ export const register: Register = (on, options) => {
     chat.timer?.cancel()
     await $.state.set(speech, null)
     await reset($, player)
+    if (choice.buddy !== value.buddy) await $.state.set(caption, 0)
     await $.state.set(prefs, choice)
     const saved = await savePreferences($, preferencesPath, args, choice)
-    if (!saved) $.ui.toast('Choice applies here only. Check ~/config/park-buddies/preferences.json.')
-    if (choice.hidden) return display('Buddy hidden. Use /park on to bring it back.')
+    if (!saved) $.ui.toast('Choice applies here only. Check ~/config/buddies/preferences.json.')
+    if (choice.hidden) return display('Buddy hidden. Use /buddies on to bring it back.')
     if (show) {
       if (!(await play($, player, args)))
         return display('Could not load the frames. Showing the portrait.')
       const titles = {
         dance: 'Clear the gym floor, bro.',
-        pose: 'Mic pose. /park pc restores the portrait.',
+        pose: 'Mic pose. /buddies pc restores the portrait.',
         look: 'You serious, bro?',
         yell: 'BRO!',
       }
@@ -361,6 +366,7 @@ export const register: Register = (on, options) => {
 
     const { Box, Image, Text } = $.ui.resolve(e)
     const buddy = buddies[value.buddy]
+    const fileName = value.buddy === 'pc' ? 'pc-principal.png' : value.buddy + '.png'
     const { value: index = 0 } = await $.state.get(caption)
     const pool = isWorking ? buddy.working : buddy.idle
     const line = pool[index % pool.length]!
@@ -388,13 +394,13 @@ export const register: Register = (on, options) => {
     // Only the terminal accepts images here. Read the chosen file once per load.
     let png: string | undefined
     if (e.surface === 'terminal') {
-      png = portraits.get(buddy.file)
+      png = portraits.get(fileName)
       if (!png) {
-        const path = `${$.plugin.root}/assets/${buddy.file}`
+        const path = `${$.plugin.root}/assets/${fileName}`
         const file = await $.fs.read(path, { as: 'bytes' }).catch(() => undefined)
         if (file) {
           png = file.base64
-          portraits.set(buddy.file, png)
+          portraits.set(fileName, png)
         }
       }
     }
@@ -437,19 +443,17 @@ export const register: Register = (on, options) => {
     const width = rows * 2
     const labeled = maxColumns >= (png ? width + 14 : 13)
     const labelWidth = Math.min(16, maxColumns - (png ? width + 1 : 0))
-    const shortName = value.buddy === 'pc' ? 'PC' : value.buddy === 'randy' ? 'Randy' : 'Towel'
-    const alt = buddy.name.length <= width ? buddy.name : shortName
+    const shortName =
+      value.buddy === 'pc' ? 'PC' : value.buddy === 'sahur' ? 'Sahur' : buddy.name.split(' ')[0]!
+    const alt = buddy.name.length <= width ? buddy.name : shortName.slice(0, width)
     return (
       <Box alignItems="center" gap={1}>
         {labeled && (
           <Box flexDirection="column" alignItems="flex-end" width={labelWidth}>
             <Text color={buddy.color} weight="semibold">
-              {buddy.name}
+              {buddy.name.length <= labelWidth ? buddy.name : shortName}
             </Text>
-            {!value.muted &&
-              wrap(line, labelWidth).map((part) => (
-                <Text dimColor>{part}</Text>
-              ))}
+            {!value.muted && wrap(line, labelWidth).map((part) => <Text dimColor>{part}</Text>)}
           </Box>
         )}
         {frame?.fullBody ? (

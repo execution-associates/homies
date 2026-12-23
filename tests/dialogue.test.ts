@@ -2,9 +2,9 @@ import { test, expect, mock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 const start = { cwd: '/', isInteractive: true, surface: 'terminal' } as const
-const park = (args: string) =>
+const command = (args: string) =>
   ({
-    command: 'park',
+    command: 'buddies',
     args,
     origin: { kind: 'composer' },
     presentation: { columns: 100, isFullscreen: true },
@@ -24,13 +24,13 @@ const quip = JSON.stringify({
   declined: false,
 })
 const cell = {
-  plugin: 'park-buddies',
+  plugin: 'buddies',
   surface: 'terminal',
   component: 'BesidePrompt',
   props: { maxColumns: 10, floatRows: 7, floatColumns: 75, isWorking: false, view: {} },
 } as const
 function setup(on: Parameters<TestBody>[1], answer: string | null = quip) {
-  mock.env(on, { SOUTH_PARK_BUDDY: 'randy' })
+  mock.env(on, { BUDDIES_CHARACTER: 'randy' })
   const clock = mock.clock(on)
   const requested: string[] = []
   const urls: string[] = []
@@ -88,14 +88,14 @@ test(
   async ($, on) => {
     const { requested, urls } = setup(on)
     await $.session.start(start)
-    await $.command.run(park('mute'))
+    await $.command.run(command('mute'))
     await $.turn.start({
       turnId: '1',
       text: 'Review the collapsed sidebar keyboard shortcut in private-name',
     })
     for (let n = 0; n < 4; n++)
       await $.tool.call({ tool: 'Bash', command: 'bun test private-name' })
-    const result = await $.command.run(park('say'))
+    const result = await $.command.run(command('say'))
     expect(result.text).toMatch(/\*shakes the keyboard\* Stan/)
     expect(result.isTextDisplayOnly).toBe(true)
     expect(requested).toHaveLength(1)
@@ -112,19 +112,19 @@ test(
   async ($, on) => {
     const { requested, urls } = setup(on, JSON.stringify({ declined: true, line: '', action: '' }))
     await $.session.start(start)
-    const models = await $.command.run(park('models'))
+    const models = await $.command.run(command('models'))
     expect(models.text).toMatch(/1. flash  ✓/)
-    expect((await $.command.run(park('model 2'))).text).toMatch(/other/)
-    expect((await $.command.run(park('model fake'))).text).toMatch(/Unknown/)
-    expect((await $.command.run(park('model flash'))).text).toMatch(/flash/)
-    const result = await $.command.run(park('say'))
+    expect((await $.command.run(command('model 2'))).text).toMatch(/other/)
+    expect((await $.command.run(command('model fake'))).text).toMatch(/Unknown/)
+    expect((await $.command.run(command('model flash'))).text).toMatch(/flash/)
+    const result = await $.command.run(command('say'))
     expect(result.text).toMatch(/sounds expensive/)
     expect(requested).toHaveLength(1)
     expect(urls).toEqual([
       'https://example.test/v1/models',
       'https://example.test/v1/chat/completions',
     ])
-    expect((await $.command.run(park('provider'))).text).not.toMatch(/dummy-test-value/)
+    expect((await $.command.run(command('provider'))).text).not.toMatch(/dummy-test-value/)
   },
 )
 
@@ -132,7 +132,7 @@ for (const answer of [null, '', 'malformed text', '*waves* Hey, bro!']) {
   test(`quiet on ${answer ?? 'timeout'} without sending to the fallback`, custom, async ($, on) => {
     const { urls } = setup(on, answer)
     await $.session.start(start)
-    expect((await $.command.run(park('say'))).text).toMatch(/Quiet/)
+    expect((await $.command.run(command('say'))).text).toMatch(/Quiet/)
     expect(urls).toHaveLength(0)
   })
 }
@@ -152,7 +152,7 @@ test(
     expect(await ui.find({ text: /keyboard/ })).toBeDefined()
     await clock.advance(47000)
     await $.tool.call({ tool: 'Bash', command: 'pytest' })
-    await $.command.run(park('off'))
+    await $.command.run(command('off'))
     await clock.advance(5)
     expect(requested).toHaveLength(1)
     expect(await ui.find({ type: 'Text' })).toBeUndefined()
@@ -167,8 +167,8 @@ test(
   async ($, on) => {
     const { urls } = setup(on, 'DECLINE')
     await $.session.start(start)
-    expect((await $.command.run(park('models'))).text).toMatch(/Check/)
-    expect((await $.command.run(park('say'))).text).toMatch(/Quiet/)
+    expect((await $.command.run(command('models'))).text).toMatch(/Check/)
+    expect((await $.command.run(command('say'))).text).toMatch(/Quiet/)
     expect(urls).toHaveLength(0)
   },
 )

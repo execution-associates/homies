@@ -3,15 +3,15 @@ import type { TestBody } from 'claude-code/testing'
 
 const cell = (maxColumns = 28, isWorking = false) =>
   ({
-    plugin: 'park-buddies',
+    plugin: 'buddies',
     surface: 'terminal',
     component: 'BesidePrompt',
     props: { maxColumns, isWorking, floatColumns: 70, floatRows: 6, view: {} },
   }) as const
 const start = { cwd: '/', isInteractive: true, surface: 'terminal' } as const
-const park = (args = '') =>
+const command = (args = '') =>
   ({
-    command: 'park',
+    command: 'buddies',
     args,
     origin: { kind: 'composer' },
     presentation: { isFullscreen: true, columns: 96 },
@@ -19,7 +19,7 @@ const park = (args = '') =>
 
 function setup(on: Parameters<TestBody>[1], initial = '') {
   const files: string[] = []
-  mock.env(on, { SOUTH_PARK_BUDDY: initial })
+  mock.env(on, { BUDDIES_CHARACTER: initial })
   on('model.complete', () => ({
     value: {
       isAnswered: false,
@@ -63,26 +63,56 @@ test('Towelie is the default, with one cached portrait and a working caption', a
   await busy.unmount()
 })
 
-test('a PC session cycles through Randy and Towelie, keeping its choice across a reload', async ($, on) => {
+test('a PC session cycles through Randy and Rick, keeping its choice across a reload', async ($, on) => {
   const files = setup(on, 'pc')
   await $.session.start(start)
   const ui = await $.ui.mount(cell())
   expect(await ui.find({ text: 'PC Principal' })).toBeDefined()
   expect(files[0]).toMatch(/\/assets\/pc-principal\.png$/)
-  const reply = await $.command.run(park())
+  const reply = await $.command.run(command())
   expect(reply.isTextDisplayOnly).toBe(true)
   expect(await ui.find({ text: 'Randy Marsh' })).toBeDefined()
   expect(files[1]).toMatch(/\/assets\/randy\.png$/)
   await $.session.start(start)
-  const help = await $.command.run(park('unknown'))
-  expect(help.text).toMatch(/\/park pc/)
+  const help = await $.command.run(command('unknown'))
+  expect(help.text).toMatch(/\/buddies pc/)
   expect(await ui.find({ text: 'Randy Marsh' })).toBeDefined()
-  await $.command.run(park())
-  expect(await ui.find({ text: 'Towelie' })).toBeDefined()
-  await $.command.run(park('PC Principal'))
+  await $.command.run(command())
+  expect(await ui.find({ text: 'Rick Sanchez' })).toBeDefined()
+  await $.command.run(command('PC Principal'))
   expect(await ui.find({ text: 'PC Principal' })).toBeDefined()
   expect(files).toHaveLength(3)
   await ui.unmount()
+})
+
+test('all eleven buddies are listed, selectable by number, and cycle back to the first', async ($, on) => {
+  setup(on)
+  await $.session.start(start)
+  const menu = await $.command.run(command('list'))
+  const names = [
+    'Towelie', 'PC Principal', 'Randy Marsh', 'Rick Sanchez', 'Morty Smith',
+    'Tung Tung Tung Sahur', 'SpongeBob', 'Squidward', 'Plankton', 'Patrick Star', 'Gary',
+  ]
+  for (const [index, name] of names.entries()) {
+    expect(menu.text).toContain(name)
+    const response = await $.command.run(command(String(index + 1)))
+    expect(response.text).toContain(name)
+  }
+  expect((await $.command.run(command())).text).toContain('Towelie')
+  expect((await $.command.run(command('random'))).text).not.toContain('Towelie')
+  expect((await $.command.run(command('12'))).text).toContain('/buddies list')
+})
+
+test('familiar spellings and full names map to the same characters', async ($, on) => {
+  setup(on)
+  await $.session.start(start)
+  for (const [input, expected] of [
+    ['tum tum tum sahur', 'Tung Tung Tung Sahur'], ['tung', 'Tung Tung Tung Sahur'],
+    ['Sponge Bob', 'SpongeBob'], ['SpongeBob’s snail', 'Gary'], ['snail', 'Gary'],
+    ['Morty Smith', 'Morty Smith'], ['Squidward Tentacles', 'Squidward'], ['pc-principal', 'PC Principal'],
+  ] as const) {
+    expect((await $.command.run(command(input))).text).toContain(expected)
+  }
 })
 
 test('small splits use only the image, off and tiny slots return control', async ($, on) => {
@@ -95,9 +125,9 @@ test('small splits use only the image, off and tiny slots return control', async
   const split = await $.ui.mount(cell(6))
   expect((await split.find({ type: 'Image' }))?.props).toMatchObject({ columns: 6, rows: 3 })
   expect(await split.find({ type: 'Text' })).toBeUndefined()
-  await $.command.run(park('off'))
+  await $.command.run(command('off'))
   expect(await split.find({ type: 'Image' })).toBeUndefined()
-  await $.command.run(park('towlie'))
+  await $.command.run(command('towlie'))
   expect(await split.find({ type: 'Image' })).toBeDefined()
   await split.unmount()
 })
@@ -120,8 +150,20 @@ test('every terminal buddy draws a single PNG across the supported widths', asyn
   await $.session.start(start)
   for (const width of [6, 8, 12, 22]) {
     const ui = await $.ui.mount(cell(width))
-    for (const name of ['Randy Marsh', 'towelie', 'pc']) {
-      await $.command.run(park(name))
+    for (const name of [
+      'towelie',
+      'pc',
+      'randy',
+      'rick',
+      'morty',
+      'sahur',
+      'spongebob',
+      'squidward',
+      'plankton',
+      'patrick',
+      'gary',
+    ]) {
+      await $.command.run(command(name))
       const images = await ui.findAll({ type: 'Image' })
       expect(images).toHaveLength(1)
       expect(images[0]?.props).toMatchObject({
@@ -132,16 +174,16 @@ test('every terminal buddy draws a single PNG across the supported widths', asyn
     }
     await ui.unmount()
   }
-  expect(files).toHaveLength(3)
+  expect(files).toHaveLength(11)
 })
 
 test('hiding and restoring keeps Randy and his portrait', async ($, on) => {
   setup(on, 'randy')
   await $.session.start(start)
   const ui = await $.ui.mount(cell())
-  await $.command.run(park('off'))
+  await $.command.run(command('off'))
   expect(await ui.find({ type: 'Image' })).toBeUndefined()
-  await $.command.run(park('on'))
+  await $.command.run(command('on'))
   expect(await ui.find({ text: 'Randy Marsh' })).toBeDefined()
   expect(await ui.find({ type: 'Image' })).toBeDefined()
   await ui.unmount()
@@ -153,7 +195,7 @@ test('a failed test and the recovery get different quips, leaving the result int
   let fails = true
   on('tool.call', () => (fails ? { result: 'error', isError: true } : { result: 'done' }))
   await $.session.start(start)
-  await $.command.run(park('local'))
+  await $.command.run(command('local'))
   const ui = await $.ui.mount(cell(8))
   const run = () => $.tool.call({ tool: 'Bash', command: 'bun test private-filename' })
   expect((await run()).isError).toBe(true)
@@ -180,18 +222,18 @@ test('mute silences automatic lines, say avoids repeats, switching dismisses spe
   on('tool.call', () => ({ isError: true, result: null }))
   await $.session.start(start)
   const ui = await $.ui.mount(cell(8))
-  await $.command.run(park('local'))
-  await $.command.run(park('mute'))
+  await $.command.run(command('local'))
+  await $.command.run(command('mute'))
   await $.tool.call({ tool: 'Bash', command: 'pytest' })
   expect(await ui.find({ type: 'Text' })).toBeUndefined()
-  const one = await $.command.run(park('say'))
+  const one = await $.command.run(command('say'))
   expect(one.text).toMatch(/stain|different test|clean|red one/i)
   await clock.advance(5000)
-  const two = await $.command.run(park('say'))
+  const two = await $.command.run(command('say'))
   expect(two.text).not.toBe(one.text)
   await clock.advance(4000)
   expect(await ui.find({ type: 'Text' })).toBeDefined()
-  await $.command.run(park('randy'))
+  await $.command.run(command('randy'))
   expect(await ui.find({ type: 'Text' })).toBeUndefined()
   await ui.unmount()
 })
@@ -203,9 +245,9 @@ test('the last topic follows the user and their work, ignoring subagents', async
   on('tool.call', () => ({ result: {} }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
   await $.session.start(start)
-  await $.command.run(park('local'))
+  await $.command.run(command('local'))
   await $.turn.start({ text: 'Please review this deploy', turnId: '1' })
-  const say = async () => (await $.command.run(park('say'))).text
+  const say = async () => (await $.command.run(command('say'))).text
   expect(await say()).toMatch(/champagne|franchise/)
   await $.tool.call({ tool: 'Bash', command: 'git diff' })
   await $.tool.call({ tool: 'Bash', command: 'ls x', agentId: 'helper' })

@@ -1,5 +1,27 @@
-export type Buddy = 'towelie' | 'pc' | 'randy'
-export type Motion = 'dance' | 'pose' | 'look' | 'yell' | 'lighter' | 'beer'
+export type Buddy =
+  | 'towelie'
+  | 'pc'
+  | 'randy'
+  | 'rick'
+  | 'morty'
+  | 'sahur'
+  | 'spongebob'
+  | 'squidward'
+  | 'plankton'
+  | 'patrick'
+  | 'gary'
+export type Prop =
+  | 'lighter'
+  | 'beer'
+  | 'portal'
+  | 'backpack'
+  | 'drum'
+  | 'spatula'
+  | 'clarinet'
+  | 'flask'
+  | 'rock'
+  | 'bowl'
+export type Motion = 'dance' | 'pose' | 'look' | 'yell' | Prop
 export type Preferences = {
   buddy: Buddy
   muted: boolean
@@ -9,7 +31,7 @@ export type Preferences = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'park-buddies': {
+    buddies: {
       preferences: Preferences
       motion: Motion | null
       caption: number

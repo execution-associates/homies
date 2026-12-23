@@ -1,0 +1,16 @@
+# Artwork credits
+
+Buddies is an unofficial fan project. Characters and source artwork belong to their respective rights holders. A credit for one image applies only to that image.
+
+| Artwork | Source and treatment |
+| --- | --- |
+| Towelie and PC Principal | Generated pixel portraits and icon. PC Principal’s expressions use supplied character art. The 129 full-body poses are isolated from the supplied [dance reference](https://www.youtube.com/watch?v=hT43hef5-2g&t=8s). The mic pose matches frame 239 at 30 fps. |
+| Randy Marsh | [RandyMarsh.png](https://en.wikipedia.org/wiki/File:RandyMarsh.png), cropped and palette reduced. |
+| Rick Sanchez and Morty Smith | [Rick Sanchez](https://en.wikipedia.org/wiki/File:Rick_Sanchez.png) and [Morty Smith](https://en.wikipedia.org/wiki/File:Morty_Smith.png), cropped and palette reduced. |
+| Tung Tung Tung Sahur | Generated pixel portrait based on the [Wikimedia reference](https://commons.wikimedia.org/wiki/File:Tung_Tung_Tung_Sahur_(Transparent_Version).png). |
+| SpongeBob | [NickRewind](https://commons.wikimedia.org/wiki/File:SpongeBob_character.svg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), cropped, recolored and outlined. |
+| Squidward | [SpongeBob Wiki artwork](https://spongebobwiki.s3.us-east-va.io.cloud.ovh.us/a/ac/Squidward.png), cropped and pixelated. |
+| Plankton | [SpongeBob Wiki artwork](https://spongebobwiki.s3.us-east-va.io.cloud.ovh.us/8/89/PlanktonArtwork.png), cropped and pixelated. |
+| Patrick Star | [Wikimedia Commons artwork](https://commons.wikimedia.org/wiki/File:Patrick_Star_character.png), cropped, outlined and palette reduced. |
+| Gary | [Encyclopedia SpongeBobia artwork](https://static.wikia.nocookie.net/spongebob/images/9/96/300px-SpongeBob_SquarePants_Gary_the_Snail_Transparent_PNG.png/revision/latest?cb=20251103060900), cropped, outlined and palette reduced. |
+| Object animations | Original generated raster illustrations with transparent backgrounds and per-object timing. |

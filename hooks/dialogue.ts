@@ -1,6 +1,6 @@
 import type { EngineInterface, PluginOptions } from 'claude-code'
 import type { Buddy } from '../types'
-import type { Topic } from './lines'
+import type { Topic } from './profile'
 
 type Provider = {
   baseUrl: string
@@ -17,13 +17,8 @@ export type Voice = {
   recent: string[]
 }
 
-const personalities: Record<Buddy, string> = {
-  towelie:
-    'Towelie, a talking towel. Blunt, stoned, self-interested and easily distracted. His idea of small talk is “Wanna get high??” Forget what you were doing halfway through an oddly specific observation. Avoid laundry puns.',
-  pc: 'PC Principal, a deadly serious, overprotective school principal with frat-bro intensity. Enforce an absurdly specific campus rule as if this were a disciplinary hearing. Sometimes say bro. The straight face is the joke.',
-  randy:
-    'Randy Marsh, an excitable dad and geologist. Turn a tiny inconvenience into a ridiculous business, family emergency or personal triumph. Sometimes address Stan or Sharon.',
-}
+import { buddies } from './buddies'
+
 const descriptions: Record<Topic, string> = {
   hello: 'a quiet moment at a coding prompt',
   request: 'asking for help with a new task',
@@ -93,9 +88,13 @@ function provider(baseUrl: unknown, apiKey: unknown, model: unknown): Provider {
   if (typeof baseUrl !== 'string' || typeof apiKey !== 'string') throw Error('Incomplete settings')
   const key = apiKey.trim()
   if (!key || /[\r\n\0]/.test(key)) throw Error('Invalid API key')
-  const config = { baseUrl: endpoint(baseUrl), model: typeof model === 'string' ? model.trim() : '' }
+  const config = {
+    baseUrl: endpoint(baseUrl),
+    model: typeof model === 'string' ? model.trim() : '',
+  }
   if (key.startsWith('op://')) {
-    if (!/^op:\/\/[^/]+\/[^/]+\/[^/]+(?:\/[^/]+)?$/.test(key)) throw Error('Invalid 1Password reference')
+    if (!/^op:\/\/[^/]+\/[^/]+\/[^/]+(?:\/[^/]+)?$/.test(key))
+      throw Error('Invalid 1Password reference')
     return { ...config, opRef: key }
   }
   return { ...config, key }
@@ -112,18 +111,18 @@ export async function configure($: EngineInterface, voice: Voice, options: Plugi
       voice.provider = provider(options.baseUrl, options.apiKey, options.model)
       return
     }
-    const url = await $.env.get('PARK_BUDDIES_BASE_URL')
+    const url = await $.env.get('BUDDIES_BASE_URL')
     if (url) {
       voice.provider = provider(
         url,
-        await $.env.get('PARK_BUDDIES_API_KEY'),
-        await $.env.get('PARK_BUDDIES_MODEL'),
+        await $.env.get('BUDDIES_API_KEY'),
+        await $.env.get('BUDDIES_MODEL'),
       )
       return
     }
     const home = await $.env.get('HOME')
     if (!home?.startsWith('/')) return
-    const data = await $.fs.read(`${home}/config/park-buddies/provider.json`).catch(() => '')
+    const data = await $.fs.read(`${home}/config/buddies/provider.json`).catch(() => '')
     if (!data) return
     const c = JSON.parse(data)
     voice.provider = provider(c.baseUrl, c.apiKey ?? c.opRef, c.model)
@@ -151,15 +150,15 @@ async function request($: EngineInterface, provider: Provider, body?: string) {
         '--max-time',
         '9',
         '--variable',
-        '%PARK_BEARER',
+        '%BUDDIES_BEARER',
         '--expand-header',
-        'Authorization: Bearer {{PARK_BEARER}}',
+        'Authorization: Bearer {{BUDDIES_BEARER}}',
         ...(body ? ['--header', 'Content-Type: application/json', '--data-binary', '@-'] : []),
         url,
       ],
       {
         cwd: $.plugin.root,
-        env: { PARK_BEARER: provider.opRef },
+        env: { BUDDIES_BEARER: provider.opRef },
         stdin: body ?? '',
         timeoutMs: 12000,
       },
@@ -200,7 +199,7 @@ export async function voiceCommand($: EngineInterface, voice: Voice, command: st
   if (command === 'haiku' || command === 'local') voice.local = command === 'local'
   if (['provider', 'haiku', 'local'].includes(command)) {
     const route = p
-      ? `${new URL(p.baseUrl).host} · ${p.model || 'choose with /park models'} on refusal`
+      ? `${new URL(p.baseUrl).host} · ${p.model || 'choose with /buddies models'} on refusal`
       : (voice.problem ?? 'no external fallback')
     return `${voice.local ? 'Local lines only' : `Claude Code Haiku first · ${route}`}\nLast line · ${voice.last ?? 'none yet'}`
   }
@@ -213,13 +212,13 @@ export async function voiceCommand($: EngineInterface, voice: Voice, command: st
     const ids = await discover($, p, command === 'models')
     if (command === 'models' || command === 'model')
       return [
-        'Haiku stays first. Select the fallback with /park model <number or ID>.',
+        'Haiku stays first. Select the fallback with /buddies model <number or ID>.',
         ...ids.map((id, i) => `${i + 1}. ${id}${id === p.model ? '  ✓' : ''}`),
       ].join('\n')
     const choice = command.slice(6).trim()
     const id = /^\d+$/.test(choice) ? ids[Number(choice) - 1] : choice
     if (!id || !ids.includes(id))
-      return 'Unknown fallback model. Use /park models for the available IDs.'
+      return 'Unknown fallback model. Use /buddies models for the available IDs.'
     p.model = id
     return `Haiku first · ${id} on refusal for this session.`
   } catch {
@@ -297,12 +296,8 @@ export async function generate(
   subject: string,
 ) {
   if (voice.local) return
-  const example = {
-    randy: `*unplugs something important* Sharon, I'm in the computer again!`,
-    pc: `*confiscates the Enter key* Bro, you can't approve your own field trip.`,
-    towelie: `*checks the stash* Oh. You meant git.`,
-  }[buddy]
-  const system = `Write a one-liner for a tiny terminal companion. Speak as ${personalities[buddy]}\nPair a brief physical action with a punchline that reveals why the action was a terrible idea. Example of the rhythm, never reuse the words: ${example}\nBuild the gag around a concrete detail from the activity. Fresh, sharp, a little profane when funny. Under 90 characters TOTAL. No greetings, generic encouragement, advice, commands, names of users, URLs, speaker labels or explanation.`
+  const { name, example, personality } = buddies[buddy]
+  const system = `Write a one-liner for a tiny terminal companion. Speak as ${name}. ${personality}\nPair a brief physical action with a punchline that reveals why the action was a terrible idea. Example of the rhythm, never reuse the words: ${example}\nBuild the gag around a concrete detail from the activity. Fresh, sharp, a little profane when funny. Under 90 characters TOTAL. No greetings, generic encouragement, advice, commands, names of users, URLs, speaker labels or explanation.`
   const angles = [
     'misread one technical term literally',
     'get weirdly specific about the consequences',

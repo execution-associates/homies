@@ -1,9 +1,9 @@
 {
-  "name": "park-buddies",
-  "version": "0.2.1",
-  "author": { "name": "Codex" },
+  "name": "buddies",
+  "version": "1.0.0",
+  "author": { "name": "Execution Associates" },
   "license": "UNLICENSED",
-  "description": "Towelie, PC Principal and Randy Marsh beside the prompt. Haiku writes occasional in-character remarks. Switch with /park.",
+  "description": "Pick one of eleven buddies beside the Claude Code prompt. Use /buddies list to see the roster. Haiku writes occasional in-character comments.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "voice": {
@@ -17,7 +17,7 @@
       "type": "string", "title": "Fallback API key", "description": "Bearer key or op://vault/item/field reference for the fallback provider.", "sensitive": true
     },
     "model": {
-      "type": "string", "title": "Fallback model", "description": "Choose an exact ID from /park models."
+      "type": "string", "title": "Fallback model", "description": "Choose an exact ID from /buddies models."
     }
   }
 }

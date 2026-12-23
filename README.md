@@ -1,84 +1,88 @@
-# Park buddies
+# Buddies
 
-Towelie, PC Principal or Randy Marsh joins your Claude Code prompt. Each buddy has a raster portrait, six idle captions and six working captions. When a quip clears, the short caption changes. Between turns Towelie’s portrait occasionally gives way to a flicking lighter and Randy’s to a foaming beer. PC Principal dances, shouts and peeks over the sunglasses. The built-in buddy gets its space back when you run `/park off`.
-
-![Towelie](assets/towelie.png) ![PC Principal](assets/pc-principal.png) ![Randy Marsh](assets/randy.png)
+Pick one of eleven companions for the Claude Code prompt. Each has a raster portrait, a voice, six idle captions, six working captions and a short animated reaction. The buddy can comment on what just happened, from a failed test to a successful retry.
 
 ## Install
 
-Use Claude Code with function hooks and inline images. You need read access to the private repository and GitHub authentication set up for Git.
-
-At the Claude Code prompt, run the following command. Confirm the marketplace with `y`, choose user scope for all projects, and leave the optional fallback settings blank to use Haiku alone.
+This marketplace is private. You need access to `execution-associates/buddies` and GitHub authentication set up for Git. Run this in Claude Code, confirm the marketplace with `y`, and select user scope to enable it across projects. The optional fallback fields can stay blank.
 
 ```text
-/plugin install park-buddies --marketplace execution-associates/park-buddies
+/plugin install buddies --marketplace execution-associates/buddies
 ```
 
-Or run this from the shell.
+Or install from the shell.
 
 ```sh
-claude plugin install park-buddies --marketplace execution-associates/park-buddies --scope user
+claude plugin install buddies --marketplace execution-associates/buddies --scope user
 ```
 
-Start Claude and use `/park pc` to select PC Principal. Automatic dances are on by default. `/park still` pauses automatic movement and `/park auto` resumes it.
+Start Claude and run `/buddies list`. Pick a name or number, for example `/buddies squidward` or `/buddies 8`. `/buddies` cycles the roster. `/buddies random` always picks someone different. The built-in companion is hidden while a buddy is active. `/buddies off` restores it.
 
-## Try a local checkout
+## Roster
 
-From the directory containing this mod, pick a command.
+| | Buddy | Pick | Reaction |
+| --- | --- | --- | --- |
+| ![Towelie](assets/towelie.png) | Towelie | `/buddies towelie` | A lighter sparks and catches. |
+| ![PC Principal](assets/pc-principal.png) | PC Principal | `/buddies pc` | Lowers the shades, shouts and occasionally dances. |
+| ![Randy](assets/randy.png) | Randy Marsh | `/buddies randy` | Beer foams over the rim. |
+| ![Rick](assets/rick.png) | Rick Sanchez | `/buddies rick` | A green portal opens and collapses. |
+| ![Morty](assets/morty.png) | Morty Smith | `/buddies morty` | Homework bursts out of a backpack. |
+| ![Sahur](assets/sahur.png) | Tung Tung Tung Sahur | `/buddies sahur` | Three knocks on a wooden slit drum. |
+| ![SpongeBob](assets/spongebob.png) | SpongeBob | `/buddies spongebob` | A spatula flips a patty. |
+| ![Squidward](assets/squidward.png) | Squidward | `/buddies squidward` | A clarinet plays a short phrase. |
+| ![Plankton](assets/plankton.png) | Plankton | `/buddies plankton` | A flask bubbles over. |
+| ![Patrick](assets/patrick.png) | Patrick Star | `/buddies patrick` | A rock lifts to reveal a sock. |
+| ![Gary](assets/gary.png) | Gary | `/buddies gary` | Food rains into a bowl. |
 
-```sh
-claude --plugin-dir ./park-buddies
-SOUTH_PARK_BUDDY=pc claude --plugin-dir ./park-buddies
-SOUTH_PARK_BUDDY=randy claude --plugin-dir ./park-buddies
-```
+PC Principal has character animation. The other portraits briefly give way to animated objects. All artwork plays locally, without audio. `tum`, `tung`, `snail`, `towlie`, full names and roster numbers work too. `/park` and `/portal` are aliases of `/buddies`.
 
-`--plugin-dir` also takes the absolute path of the folder or zip. Use `/tui fullscreen` if needed. Lasso, Ghostty and kitty can display the portraits. In narrow terminals the buddy sits above the prompt. Desktop and terminals without inline graphics have a text label. Claude may hide the slot during menus, questions and collapsed layouts.
+## Controls
 
-## Saved preferences
+| Command | Effect |
+| --- | --- |
+| `/buddies react` | Preview the current reaction. |
+| `/buddies say` | Ask for a fresh remark about the current activity, even while muted. |
+| `/buddies still` and `/buddies auto` | Pause or resume spontaneous motion. |
+| `/buddies mute` and `/buddies unmute` | Silence or resume automatic speech. |
+| `/buddies off` and `/buddies on` | Hide or show the buddy. |
+| `/buddies dance` and `/buddies pose` | Play PC Principal’s dance or hold the mic pose. `/buddies pc` restores the portrait. |
+| `/buddies look` and `/buddies yell` | Preview the other PC Principal expressions. |
+| `/buddies provider` | Show the dialogue route and last reply source. |
+| `/buddies models` and `/buddies model <ID or number>` | Fetch the fallback catalog and select an entry for the session. |
+| `/buddies local` and `/buddies haiku` | Use bundled lines or return to generated dialogue. |
 
-The first launch defaults to Towelie. Choosing a buddy or changing visibility, mute or motion saves that choice to `~/config/park-buddies/preferences.json`. New sessions start with the saved settings. A `SOUTH_PARK_BUDDY` launch override applies to that shell alone. Already open shells keep their own choices. `/clear` keeps those choices and clears the current joke, animation and task context.
+Use Claude Code with function hooks, `/tui fullscreen`, and a terminal with inline graphics such as Lasso, Ghostty or kitty. A narrow terminal shows the buddy above the prompt. Desktop and terminals without image support use a text label. Claude can temporarily hide the buddy in menus, questions or collapsed layouts.
+
+## Preferences
+
+First launch defaults to Towelie. Choosing a buddy or changing visibility, mute or motion saves that preference in `~/config/buddies/preferences.json`. Each new session reads these settings. Already running shells keep their own choices. `/clear` keeps the selection and clears the previous conversation’s activity, quip and animation. Launch with `BUDDIES_CHARACTER=gary claude` for a one-shell override.
 
 ```json
 {
-  "buddy": "pc",
+  "buddy": "gary",
   "hidden": false,
   "muted": false,
   "still": false
 }
 ```
 
-## Quick controls
+## Dialogue and privacy
 
-| Command | Action |
-| --- | --- |
-| `/park` | Cycle through the three buddies or restore the hidden buddy. |
-| `/park towelie`, `/park pc`, `/park randy` | Pick a character. The spelling `towlie` also works. |
-| `/park say` | Get a line about recent activity, even while muted. When the bubble clears, the short caption changes. |
-| `/park react` | Preview the current buddy’s reaction. |
-| `/park dance`, `/park pose` | Play the dance or hold the mic pose. `/park pc` restores the portrait. |
-| `/park look`, `/park yell` | Try PC Principal’s expressions. |
-| `/park still`, `/park auto` | Stop or resume automatic motion. |
-| `/park mute`, `/park unmute` | Silence or resume automatic speech. |
-| `/park off`, `/park on` | Hide or show the buddy. |
-| `/park provider` | See the dialogue route and the source of the latest line. |
-| `/park models`, `/park model <ID or number>` | Retrieve the provider catalog or set the refusal fallback for this session. |
-| `/park local`, `/park haiku` | Explicitly opt into bundled lines or return to generated dialogue. |
+By default the plugin asks Claude Code’s built-in Haiku model for an occasional remark. This uses model quota. The plugin classifies the task locally and sends the character instructions, a joke angle and a fixed vocabulary of activity labels and counts. The last six groups of actions provide context. Raw prompts, code, filenames, commands, conversation history and tool output stay out of these requests.
 
-## How dialogue works
+The bubble lasts 8.5 seconds, then the short caption changes. Automatic requests have a randomized 22 to 45 second cooldown. A completed turn can prompt one delayed remark. Idle movement uses no model calls. `/buddies local` uses bundled lines alone for the session.
 
-Each spontaneous line starts with a small standalone request to Claude Code’s `haiku` model. This counts toward model usage. The mod classifies the active task locally using a fixed vocabulary and keeps the last six groups of actions and their counts. It sends only the character instructions, a comic angle, and those activity labels and counts. It does not attach conversation history, source code, raw prompts, filenames or tool output. The response appears as a speech bubble for 8.5 seconds. Automatic requests have a randomized 22 to 45 second cooldown. A completed turn can trigger one delayed remark. Idle movement alone never requests a line.
-
-If Haiku explicitly declines and you have configured a fallback, the mod sends the same limited context to that provider. Empty replies, timeouts, invalid replies and repeated lines stay quiet. The mod recognizes an explicit decline field or a written refusal. Claude Code’s completion API does not expose a separate refusal stop reason. `/park local` disables generation and uses a bundled set of lines instead.
+If Haiku explicitly declines, an optional provider can receive the same limited context. The mod recognizes a structured decline or written refusal because the completion API provides no separate refusal stop reason. Empty, malformed, duplicate and timed-out replies stay quiet.
 
 ## Optional fallback
 
-Use an OpenAI-compatible API root that serves `GET /models` and `POST /chat/completions` relative to the root. Include the version path in the base URL if needed. Use HTTPS except on loopback. The catalog is fetched with `/park models` or on the first explicit refusal. `/park model 2` selects the second listed ID for the session. Only IDs in the catalog are eligible.
+Use an OpenAI-compatible API root serving `GET /models` and `POST /chat/completions`. Include the version path where needed. Use HTTPS except on loopback. `/buddies models` fetches the available IDs. The first refusal can also load this list. Only listed IDs are eligible.
 
-The mod checks these sources in order. Each supplies its own base URL and key together.
+The plugin checks these sources in order and keeps each endpoint paired with its own credential.
 
-1. The plugin’s `baseUrl`, `apiKey` and `model` options. The key field is marked sensitive for Claude Code’s secure storage. The `voice` option defaults to `haiku` and also accepts `local`.
-2. The launch environment variables `PARK_BUDDIES_BASE_URL`, `PARK_BUDDIES_API_KEY` and `PARK_BUDDIES_MODEL`.
-3. Your own `~/config/park-buddies/provider.json` file.
+1. Plugin options `baseUrl`, `apiKey` and `model`. The key is marked sensitive for Claude Code’s secure storage. Set `voice` to `haiku` or `local`.
+2. Launch variables `BUDDIES_BASE_URL`, `BUDDIES_API_KEY` and `BUDDIES_MODEL`.
+3. Your private `~/config/buddies/provider.json`.
 
 ```json
 {
@@ -88,13 +92,16 @@ The mod checks these sources in order. Each supplies its own base URL and key to
 }
 ```
 
-`apiKey` accepts either a 1Password reference or the raw key without a `Bearer` prefix. A reference requires `op` and curl 8.3 or newer. `op run` resolves it only for the curl process. A raw key is stored in plaintext in this file. Keep the directory private and restrict `provider.json` to its owner with `chmod 600 ~/config/park-buddies/provider.json`. Keep API keys out of the prompt, chat and version control. Restart Claude to apply changes to a user file or environment variables.
+`apiKey` accepts a 1Password reference or the raw key without a `Bearer` prefix. References need `op` and curl 8.3 or newer. `op run` resolves the key for curl alone. A raw key in JSON is plaintext. Keep the directory private, protect the file with `chmod 600 ~/config/buddies/provider.json` and keep it out of version control. Restart Claude after editing the file.
 
-## Verification and sources
+## Local development
+
+Run these commands from the repository root. The tests use mock clocks and model responses. No build step is required.
 
 ```sh
-claude plugin validate --strict ./park-buddies
-claude plugin test ./park-buddies
+claude plugin validate --strict --profile directory .
+claude plugin test .
+BUDDIES_CHARACTER=sahur claude --plugin-dir .
 ```
 
-The tests use simulated models and clocks. This unofficial local fan mod uses generated portraits for Towelie and PC Principal, a crop of [RandyMarsh.png](https://en.wikipedia.org/wiki/File:RandyMarsh.png) for Randy, and 129 isolated poses from the supplied [dance clip](https://www.youtube.com/watch?v=hT43hef5-2g&t=8s). The still mic pose matches frame 239 at 30 fps. All artwork plays from local files. South Park and its characters belong to their respective rights holders.
+Each entry in `hooks/characters/` contains the buddy’s personality, captions, example, local dialogue and art credit. The `assets/` folder holds the raster portraits and PNG sequences. This is an unofficial fan project. See [artwork credits](CREDITS.md).
