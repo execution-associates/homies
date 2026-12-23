@@ -6,11 +6,11 @@ Buddies is an unofficial fan project. Characters and source artwork belong to th
 | --- | --- |
 | Towelie and PC Principal | Generated pixel portraits and icon. PC Principal’s expressions use supplied character art. The 129 full-body poses are isolated from the supplied [dance reference](https://www.youtube.com/watch?v=hT43hef5-2g&t=8s). The mic pose matches frame 239 at 30 fps. |
 | Randy Marsh | [RandyMarsh.png](https://en.wikipedia.org/wiki/File:RandyMarsh.png), cropped and palette reduced. |
-| Rick Sanchez and Morty Smith | [Rick Sanchez](https://en.wikipedia.org/wiki/File:Rick_Sanchez.png) and [Morty Smith](https://en.wikipedia.org/wiki/File:Morty_Smith.png), cropped and palette reduced. Rick is mirrored to face the same way as Morty. |
+| Rick Sanchez and Morty Smith | [Rick Sanchez](https://en.wikipedia.org/wiki/File:Rick_Sanchez.png) and [Morty Smith](https://en.wikipedia.org/wiki/File:Morty_Smith.png), cropped and palette reduced. Rick is mirrored to face left. |
 | Tung Tung Tung Sahur | Generated pixel portrait based on the [Wikimedia reference](https://commons.wikimedia.org/wiki/File:Tung_Tung_Tung_Sahur_(Transparent_Version).png). |
-| SpongeBob | [NickRewind](https://commons.wikimedia.org/wiki/File:SpongeBob_character.svg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), cropped, recolored and outlined. |
-| Squidward | [SpongeBob Wiki artwork](https://spongebobwiki.s3.us-east-va.io.cloud.ovh.us/a/ac/Squidward.png), cropped and pixelated. |
-| Plankton | [SpongeBob Wiki artwork](https://spongebobwiki.s3.us-east-va.io.cloud.ovh.us/8/89/PlanktonArtwork.png), cropped and pixelated. |
+| SpongeBob | [NickRewind](https://commons.wikimedia.org/wiki/File:SpongeBob_character.svg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), cropped, recolored, outlined and mirrored. |
+| Squidward | [SpongeBob Wiki artwork](https://spongebobwiki.s3.us-east-va.io.cloud.ovh.us/a/ac/Squidward.png), cropped and pixelated, mirrored. |
+| Plankton | [SpongeBob Wiki artwork](https://spongebobwiki.s3.us-east-va.io.cloud.ovh.us/8/89/PlanktonArtwork.png), cropped and pixelated, mirrored. |
 | Patrick Star | [Wikimedia Commons artwork](https://commons.wikimedia.org/wiki/File:Patrick_Star_character.png), cropped, outlined and palette reduced. |
 | Gary | [Encyclopedia SpongeBobia artwork](https://static.wikia.nocookie.net/spongebob/images/9/96/300px-SpongeBob_SquarePants_Gary_the_Snail_Transparent_PNG.png/revision/latest?cb=20251103060900), cropped, outlined and palette reduced. |
 | Towelie, Randy, Rick, Morty, SpongeBob, Squidward, Patrick and Gary expressions | Six supplied Darkroom variants per portrait, cropped to transparent 80 × 80 PNGs. SpongeBob’s variants adapt the NickRewind artwork credited above. |
