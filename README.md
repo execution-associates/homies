@@ -22,7 +22,7 @@ Start Claude and run `/buddies list`. Pick a name or number, for example `/buddi
 
 | | Buddy | Pick | Reaction |
 | --- | --- | --- | --- |
-| ![Towelie](assets/towelie.png) | Towelie | `/buddies towelie` | Blinks slowly and breaks into a laugh. |
+| ![Towelie](assets/towelie.png) | Towelie | `/buddies towelie` | Blinks, glances around and starts talking. |
 | ![PC Principal](assets/pc-principal.png) | PC Principal | `/buddies pc` | Lowers the shades, shouts and, rarely, dances. |
 | ![Randy](assets/randy.png) | Randy Marsh | `/buddies randy` | Glances around and shouts twice. |
 | ![Rick](assets/rick.png) | Rick Sanchez | `/buddies rick` | Interrupts a smirk with a quick rant. |
