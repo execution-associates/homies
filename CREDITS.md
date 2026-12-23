@@ -6,7 +6,7 @@ Buddies is an unofficial fan project. Characters and source artwork belong to th
 | --- | --- |
 | PC Principal | Full-body portrait, six expressions and the 129 dance poses are isolated from the supplied [dance reference](https://www.youtube.com/watch?v=hT43hef5-2g&t=8s) and reduced to 80 × 120 PNGs. The mic pose matches frame 239 at 30 fps. |
 | Towelie | Six expressions cut from supplied [An Intervention For Towelie](https://www.youtube.com/watch?v=P0bTfZpnU4w) footage, isolated on transparent backgrounds and cropped to 80 × 80 PNGs. |
-| Randy Marsh | [RandyMarsh.png](https://en.wikipedia.org/wiki/File:RandyMarsh.png), cropped and palette reduced. |
+| Randy Marsh | GPT Image 2 on fal redrew the portrait and six expressions from the [RandyMarsh.png](https://en.wikipedia.org/wiki/File:RandyMarsh.png) crop and supplied Darkroom variants. The transparent 80 × 80 PNGs share the same neutral portrait. |
 | Rick Sanchez and Morty Smith | [Rick Sanchez](https://en.wikipedia.org/wiki/File:Rick_Sanchez.png) and [Morty Smith](https://en.wikipedia.org/wiki/File:Morty_Smith.png), cropped and palette reduced. Rick is mirrored to face left. |
 | Tung Tung Tung Sahur | Generated pixel portrait based on the [Wikimedia reference](https://commons.wikimedia.org/wiki/File:Tung_Tung_Tung_Sahur_(Transparent_Version).png). |
 | SpongeBob | [NickRewind](https://commons.wikimedia.org/wiki/File:SpongeBob_character.svg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), cropped, recolored, outlined and mirrored. |
@@ -14,5 +14,5 @@ Buddies is an unofficial fan project. Characters and source artwork belong to th
 | Plankton | [SpongeBob Wiki artwork](https://spongebobwiki.s3.us-east-va.io.cloud.ovh.us/8/89/PlanktonArtwork.png), cropped and pixelated, mirrored. |
 | Patrick Star | [Wikimedia Commons artwork](https://commons.wikimedia.org/wiki/File:Patrick_Star_character.png), cropped, outlined and palette reduced. |
 | Gary | [Encyclopedia SpongeBobia artwork](https://static.wikia.nocookie.net/spongebob/images/9/96/300px-SpongeBob_SquarePants_Gary_the_Snail_Transparent_PNG.png/revision/latest?cb=20251103060900), cropped, outlined and palette reduced. |
-| Randy, Rick, Morty, SpongeBob, Squidward, Patrick and Gary expressions | Six supplied Darkroom variants per portrait, cropped to transparent 80 × 80 PNGs. SpongeBob’s variants adapt the NickRewind artwork credited above. |
+| Rick, Morty, SpongeBob, Squidward, Patrick and Gary expressions | Six supplied Darkroom variants per portrait, cropped to transparent 80 × 80 PNGs. SpongeBob’s variants adapt the NickRewind artwork credited above. |
 | Sahur’s drum and Plankton’s flask | Original generated raster illustrations with transparent backgrounds and per-object timing. |

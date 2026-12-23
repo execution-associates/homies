@@ -102,5 +102,5 @@ export const randy: Character = {
       'I think we should take the rest of the decade off.',
     ],
   },
-  credit: 'Cropped and reduced from https://en.wikipedia.org/wiki/File:RandyMarsh.png',
+  credit: 'Portrait and expressions redrawn with GPT Image 2 on fal from the RandyMarsh.png crop and supplied Darkroom variants.',
 }
