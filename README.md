@@ -72,7 +72,9 @@ First launch defaults to Towelie. Choosing a homie or changing visibility, mute 
 
 ## Dialogue and privacy
 
-By default the plugin asks Claude Code’s built-in Haiku model for an occasional remark. This uses model quota. For each quip, Homies identifies up to two topic labels locally from your latest message, or from the reply if your message had no matches. Haiku and the optional fallback get only those labels and the current activity label alongside the character instructions and a joke angle. Neither receives message text, previous turns, an action history, commands, filenames, code or tool output.
+By default the plugin asks Claude Code’s built-in Haiku model for an occasional remark. This uses model quota. Haiku sees the **last two messages** in the main conversation, in order, up to 4,000 characters each. While Claude works, that can be the previous reply and your new request. Once Claude answers, it’s your request and the reply. Anything you paste into those messages can be included. Homies doesn’t attach the rest of the transcript, slash commands, subagent messages, tool calls or tool results.
+
+The message window lives in memory only. `/clear`, switching sessions and `/homies local` discard it. Local mode doesn’t collect message text. The optional external fallback receives only the character instructions, a joke angle and locally classified task and activity labels, never the messages themselves.
 
 The bubble lasts 8.5 seconds, then the short caption changes. Automatic requests have a randomized 22 to 45 second cooldown. A completed turn can prompt one delayed remark. Idle movement uses no model calls. `/homies local` uses bundled lines alone for the session.
 

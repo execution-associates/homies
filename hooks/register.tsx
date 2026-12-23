@@ -250,15 +250,29 @@ export const register: Register = (on, options) => {
     quietTicks: 2 + Math.floor(Math.random() * 2),
     followUp: false,
     visible: false,
-    voice: { local: options.voice === 'local', recent: [] },
+    voice: { local: options.voice === 'local', recent: [], messages: [] },
     subject: '',
     revision: 0,
   }
   let tests = 0
   let failed = false
+  let activeTurn: string | undefined
+
+  function rememberMessage(role: 'user' | 'assistant', text: string) {
+    if (chat.voice.local || !text) return
+    const messages = chat.voice.messages
+    if (messages.length === 2) messages.shift()
+    messages.push({ role, content: text.slice(0, 4000) })
+  }
+
+  function forgetMessages() {
+    activeTurn = undefined
+    chat.voice.messages.length = 0
+  }
 
   on('session.start', async ($, e, next) => {
     chat.interactive = e.isInteractive
+    forgetMessages()
     // A hot reload drops the old clock. Clear the bubble it would have dismissed.
     chat.timer?.cancel()
     const register = $.command.register({
@@ -286,6 +300,7 @@ export const register: Register = (on, options) => {
     if (args === 'list') return display(menu(value))
     if (/^(provider|models|model|haiku|local)(?:\s|$)/.test(args)) {
       if (args === 'local' || args === 'haiku') chat.revision++
+      if (args === 'local') forgetMessages()
       return display(
         await voiceCommand(
           $,
@@ -337,16 +352,20 @@ export const register: Register = (on, options) => {
 
   // /clear replaces $.state without running session.start. Carry the selection over.
   on('session.load', async ($, e, next) => {
-    if (e.id !== undefined || e.messages?.length !== 0) return next(e)
-    const { value } = await $.state.get(prefs)
+    const clearing = e.id === undefined && e.messages?.length === 0
+    const value = clearing ? (await $.state.get(prefs)).value : undefined
     const result = await next(e)
-    if (result.id && value) await $.state.set(prefs, value, { ifVersion: 0 })
+    if (result.id) {
+      forgetMessages()
+      if (value) await $.state.set(prefs, value, { ifVersion: 0 })
+    }
     return result
   })
 
   on('session.end', async ($, e, next) => {
     chat.timer?.cancel()
     chat.revision++
+    forgetMessages()
     if (e.reason === 'clear') {
       chat.subject = ''
       chat.voice.recent = []
@@ -366,7 +385,9 @@ export const register: Register = (on, options) => {
 
   on('turn.start', async ($, e, next) => {
     const result = await next(e)
-    if (!e.agentId && e.text && !e.text.startsWith('/')) {
+    if (!e.agentId && e.text && !e.text.trimStart().startsWith('/')) {
+      activeTurn = e.turnId
+      rememberMessage('user', e.text)
       tests = 0
       chat.followUp = false
       chat.revision++
@@ -396,7 +417,9 @@ export const register: Register = (on, options) => {
 
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
-    if (!e.agentId && e.reason === 'answer') {
+    if (!e.agentId && e.reason === 'answer' && activeTurn === e.turnId) {
+      activeTurn = undefined
+      rememberMessage('assistant', e.answer)
       chat.followUp = true
       if (!chat.subject) chat.subject = subjectOf(e.answer)
       const topic = promptTopic(e.answer)

@@ -1,13 +1,13 @@
 {
   "name": "homies",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": { "name": "Execution Associates" },
   "license": "UNLICENSED",
   "description": "Pick one of eleven homies beside the Claude Code prompt. Use /homies list to see the roster. Haiku writes occasional in-character comments.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "voice": {
-      "type": "string", "title": "Homie dialogue", "description": "Use Claude Code's Haiku first or use only bundled lines.",
+      "type": "string", "title": "Homie dialogue", "description": "Let Haiku read up to two recent messages for quips, or use only bundled lines.",
       "options": ["haiku", "local"], "default": "haiku"
     },
     "baseUrl": {

@@ -90,19 +90,23 @@ function setup(on: Parameters<TestBody>[1], answer: string | null = quip) {
 }
 
 test(
-  'Haiku gets the current labels, not the prior turn, tool history or counts',
+  'Haiku gets the latest two messages in order, not older text, commands or tool output',
   custom,
   async ($, on) => {
     const { requested, urls } = setup(on)
     await $.session.start(start)
     await $.command.run(command('mute'))
     await $.turn.start({ turnId: 'old', text: 'Deploy the database for private-name' })
+    await $.turn.complete({
+      turnId: 'old', answer: 'I moved the toggle next to the clock.',
+      reason: 'answer', isAborted: false, durationMs: 1000,
+    })
     await $.turn.start({
       turnId: '1',
       text: 'Review the collapsed sidebar keyboard shortcut in private-name',
     })
     for (let n = 0; n < 4; n++)
-      await $.tool.call({ tool: 'Bash', command: 'bun test private-name' })
+      await $.tool.call({ tool: 'Bash', command: 'bun test hidden-filename' })
     const result = await $.command.run(command('say'))
     expect(result.text).toMatch(/\*shakes the keyboard\* Stan/)
     expect(result.isTextDisplayOnly).toBe(true)
@@ -110,13 +114,14 @@ test(
     expect(requested[0]).toMatch(/sidebar and keyboard shortcuts/)
     expect(requested[0]).toMatch(/test command just failed/)
     expect(requested[0]).not.toMatch(/database|deployment|Recent events|4 times/)
-    expect(requested[0]).not.toMatch(/private-name|Not to be forwarded|dummy-test-value/)
+    expect(requested[0]).toMatch(/I moved the toggle next to the clock.*Review the collapsed sidebar keyboard shortcut in private-name/)
+    expect(requested[0]).not.toMatch(/hidden-filename|Not to be forwarded|dummy-test-value/)
     expect(urls).toHaveLength(0)
   },
 )
 
 test(
-  'a fallback sees the same limited labels as Haiku and clear drops the last exchange',
+  'Haiku gets the exchange, the fallback gets only labels, and clear drops the messages',
   custom,
   async ($, on) => {
     const { requested, forwarded } = setup(on, 'DECLINE')
@@ -132,13 +137,56 @@ test(
       durationMs: 1100,
     })
     await $.command.run(command('say'))
+    expect(requested[0]).toMatch(/What changed in private-name.*Updated the sidebar for private-name/)
+    expect(requested[0]).not.toMatch(/authentication flow/)
     expect(forwarded[0]).toMatch(/sidebar/)
     expect(forwarded[0]).not.toMatch(/sign-in|private-name|What changed|Updated the/)
     await $.session.end({ sessionId: 'current', reason: 'clear', resume: { id: 'current' } })
     await $.command.run(command('say'))
     expect(forwarded[1]).toMatch(/quiet moment/)
     expect(forwarded[1]).not.toMatch(/sidebar|sign-in|private-name/)
-    expect(forwarded).toEqual(requested)
+    expect(requested[1]).toBe(forwarded[1])
+  },
+)
+
+test(
+  'slash commands and subagent replies do not displace a single main message',
+  custom,
+  async ($, on) => {
+    const { requested } = setup(on)
+    await $.session.start(start)
+    await $.command.run(command('mute'))
+    await $.turn.start({ turnId: 'main', text: 'Please move the little green button.' })
+    await $.turn.start({ turnId: 'child', agentId: 'helper', text: 'Child prompt' })
+    await $.turn.complete({
+      turnId: 'child', agentId: 'helper', answer: 'Child result',
+      reason: 'answer', isAborted: false, durationMs: 10,
+    })
+    await $.turn.start({ turnId: 'command', text: '/secret-command' })
+    await $.turn.complete({
+      turnId: 'command', answer: 'Command result',
+      reason: 'answer', isAborted: false, durationMs: 10,
+    })
+    await $.command.run(command('say'))
+    expect(requested[0]).toContain('Please move the little green button.')
+    expect(requested[0]).not.toMatch(/Child prompt|Child result|secret-command|Command result/)
+  },
+)
+
+test(
+  'local mode drops previously captured text and does not collect messages to send later',
+  custom,
+  async ($, on) => {
+    const { requested } = setup(on)
+    await $.session.start(start)
+    await $.command.run(command('mute'))
+    await $.turn.start({ turnId: 'first', text: 'Before local mode' })
+    await $.command.run(command('local'))
+    await $.turn.start({ turnId: 'second', text: 'During local mode' })
+    await $.command.run(command('haiku'))
+    await $.command.run(command('say'))
+    expect(requested).toHaveLength(1)
+    expect(requested[0]).not.toMatch(/Before local mode|During local mode/)
   },
 )
 
