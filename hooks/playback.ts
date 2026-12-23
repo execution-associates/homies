@@ -178,7 +178,11 @@ async function advance(
       if (!retries) $.ui.invalidate('ui.render')
       return schedule($, player, serial, now + 50 * (retries + 1), now, retries + 1)
     }
-    if (target === player.target) player.target = undefined
+    // Ask for a redraw, or the dance plays on unseen with the image frozen.
+    if (target && target === player.target) {
+      player.target = undefined
+      $.ui.invalidate('ui.render')
+    }
   }
   player.current = index
   schedule($, player, serial, dancing ? deadline : now + frame.ms, now)

@@ -245,3 +245,13 @@ test('a wide terminal never adds a second sprite in the band', async ($, on) => 
   expect(await ui.find({ type: 'Image' })).toBeUndefined()
   await ui.unmount()
 })
+
+test('a dance keeps drawing after one refused frame swap', async ($, on) => {
+  const { clock, swapped } = setup(on, 'pc', 1)
+  await $.session.start(start)
+  const ui = await $.ui.mount(beside)
+  await $.command.run(command('dance'))
+  await clock.advance(1000)
+  expect(swapped.length).toBeGreaterThan(10)
+  await ui.unmount()
+})
