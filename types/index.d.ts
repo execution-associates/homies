@@ -10,18 +10,8 @@ export type Buddy =
   | 'plankton'
   | 'patrick'
   | 'gary'
-export type Prop =
-  | 'lighter'
-  | 'beer'
-  | 'portal'
-  | 'backpack'
-  | 'drum'
-  | 'spatula'
-  | 'clarinet'
-  | 'flask'
-  | 'rock'
-  | 'bowl'
-export type Motion = 'dance' | 'pose' | 'look' | 'yell' | Prop
+export type Prop = 'drum' | 'flask'
+export type Motion = 'dance' | 'pose' | 'look' | 'yell' | 'blink' | 'talk' | 'react'
 export type Preferences = {
   buddy: Buddy
   muted: boolean

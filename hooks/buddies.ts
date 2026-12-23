@@ -25,19 +25,7 @@ export const buddies = {
   gary,
 }
 export const roster = Object.keys(buddies) as Buddy[]
-export const reactions: Record<Buddy, Prop | 'look'> = {
-  towelie: 'lighter',
-  pc: 'look',
-  randy: 'beer',
-  rick: 'portal',
-  morty: 'backpack',
-  sahur: 'drum',
-  spongebob: 'spatula',
-  squidward: 'clarinet',
-  plankton: 'flask',
-  patrick: 'rock',
-  gary: 'bowl',
-}
+export const propFor: Partial<Record<Buddy, Prop>> = { sahur: 'drum', plankton: 'flask' }
 
 const names = new Map<string, Buddy>()
 const aliases: Record<Buddy, string[]> = {

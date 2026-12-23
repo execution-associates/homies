@@ -63,12 +63,24 @@ function setup(on: Parameters<TestBody>[1], saved = '', override = '', apiKey = 
 test('a fresh process reads its saved character and flags before drawing', async ($, on) => {
   const state = { buddy: 'pc', muted: true, hidden: false, still: true }
   const { disk } = setup(on, JSON.stringify(state))
-  await $.session.start(start)
   const ui = await $.ui.mount(cell)
+  expect(await ui.find({ type: 'Text' })).toBeUndefined()
+  await $.session.start(start)
   expect(await ui.find({ text: 'PC Principal' })).toBeDefined()
   expect(await ui.findAll({ type: 'Text' })).toHaveLength(1)
   expect(disk.writes).toBe(0)
   expect((await $.command.run(command('on'))).text).toMatch(/PC Principal.*Muted.*Still/)
+  await ui.unmount()
+})
+
+test('a saved hidden buddy never appears during startup', async ($, on) => {
+  setup(on, '{"buddy":"morty","hidden":true}')
+  const ui = await $.ui.mount(cell)
+  expect(await ui.find({ type: 'Text' })).toBeUndefined()
+  await $.session.start(start)
+  expect(await ui.find({ type: 'Text' })).toBeUndefined()
+  await $.command.run(command('on'))
+  expect(await ui.find({ text: 'Morty Smith' })).toBeDefined()
   await ui.unmount()
 })
 
