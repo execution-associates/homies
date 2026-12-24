@@ -244,6 +244,15 @@ async function begin($: EngineInterface, chat: Chatter, selection: Selection) {
   follow($, chat, selection)
 }
 
+function enlist($: EngineInterface) {
+  return $.command.register({
+    name: 'homies',
+    aliases: ['park', 'portal'],
+    description: 'Switch homies or use /homies list to see all eleven.',
+    argumentHint: '[list | character | random | react | pc-dance | say | off | help]',
+  })
+}
+
 export const register: Register = (on, options) => {
   const selection: Selection = { portraits: new Map(), pinned: false, commands: 0 }
   const player: Player = { serial: 0, faces: new Map() }
@@ -263,6 +272,8 @@ export const register: Register = (on, options) => {
   let tests = 0
   let failed = false
   let activeTurn: string | undefined
+  let enlisted = false
+  let configured: Promise<void> | undefined
 
   function rememberMessage(role: 'user' | 'assistant', text: string) {
     if (chat.voice.local || !text) return
@@ -281,17 +292,13 @@ export const register: Register = (on, options) => {
     forgetMessages()
     // A hot reload drops the old clock. Clear the bubble it would have dismissed.
     chat.timer?.cancel()
-    const register = $.command.register({
-      name: 'homies',
-      aliases: ['park', 'portal'],
-      description: 'Switch homies or use /homies list to see all eleven.',
-      argumentHint: '[list | character | random | react | pc-dance | say | off | help]',
-    })
+    enlisted = true
+    configured ??= configure($, chat.voice, options)
     // Each call waits on a busy main thread during launch, so make them together.
     await Promise.all([
       begin($, chat, selection),
-      register,
-      configure($, chat.voice, options),
+      enlist($),
+      configured,
       $.state.set(speech, null),
       reset($, player),
     ])
@@ -300,7 +307,10 @@ export const register: Register = (on, options) => {
   })
 
   on('command.run', { command: 'homies' }, async ($, e) => {
-    const { value = defaults } = await $.state.get(prefs)
+    // Typed before session.start, this is the first to need the saved choice and provider.
+    configured ??= configure($, chat.voice, options)
+    await Promise.all([startup($, selection), configured])
+    const value = await preferences($, selection)
     const raw = e.args.trim()
     const args = raw.toLowerCase()
     if (args === 'list') return display(menu(value))
@@ -458,6 +468,14 @@ export const register: Register = (on, options) => {
   })
 
   on('ui.render', { component: ['BesidePrompt', 'AbovePrompt'] }, async ($, e, next) => {
+    // A plugin above can hold session.start for many seconds. The first draw comes
+    // sooner, so list the command here. Drawing never waits for it.
+    if (!enlisted) {
+      enlisted = true
+      void enlist($).catch(() => {
+        enlisted = false
+      })
+    }
     const band = e.component === 'AbovePrompt'
     if (e.surface !== 'terminal') {
       // Only the band reaches every app, so the buddy stands there and nowhere else.

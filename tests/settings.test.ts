@@ -29,9 +29,12 @@ const cell = {
 function setup(on: Parameters<TestBody>[1], saved = '', override = '', apiKey = '') {
   const clock = mock.clock(on)
   mock.env(on, { HOME: '/home/test', HOMIES_CHARACTER: override })
-  const disk = { saved, writes: 0, version: saved ? 1 : 0, conflict: false }
+  const disk = { saved, writes: 0, version: saved ? 1 : 0, conflict: false, listed: 0 }
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('command.register', (_, e) => {
+    disk.listed++
+    return { value: { command: e.name } }
+  })
   on('fs.exists', (_, e) => ({ value: e.path === path && disk.version !== 0 }))
   on('fs.stat', () => ({
     value: {
@@ -268,5 +271,20 @@ test('a draw before session.start already shows the saved buddy, never the defau
   expect(await ui.find({ text: 'Towelie' })).toBeUndefined()
   await $.session.start(start)
   expect(await ui.find({ text: 'Morty' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the first draw lists a working command while session.start is still held up', async ($, on) => {
+  const { disk } = setup(on, '{"buddy":"morty","muted":true}')
+  const ui = await $.ui.mount(cell)
+  await ui.find({ text: 'Morty' })
+  expect(disk.listed).toBe(1)
+  expect((await $.command.run(command('list'))).text).toContain('✓  5  Morty Smith')
+  await $.command.run(command('local'))
+  expect((await $.command.run(command('gary'))).text).toMatch(/Gary.*Muted/)
+  expect(JSON.parse(disk.saved)).toMatchObject({ buddy: 'gary', muted: true })
+  await $.session.start(start)
+  expect(await ui.find({ text: 'Gary' })).toBeDefined()
+  expect((await $.command.run(command('provider'))).text).toContain('Local lines only')
   await ui.unmount()
 })
