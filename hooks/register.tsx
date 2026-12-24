@@ -23,6 +23,12 @@ function wrap(text: string, columns: number) {
   return lines
 }
 
+// The on-screen label is a first name. These two only make sense whole.
+function screenName(buddy: Preferences['buddy']) {
+  const { name } = homies[buddy]
+  return buddy === 'pc' || buddy === 'sahur' ? name : name.split(' ')[0]!
+}
+
 // Outside the terminal an Image is only its alt text, but every app draws an Svg.
 // This carries the same PNG inside one, so claude.ai and the apps show the portrait.
 function framed(png: string) {
@@ -460,6 +466,7 @@ export const register: Register = (on, options) => {
       if (value.hidden) return next(e)
       const { Box, Svg, Text } = $.ui.resolve(e)
       const buddy = homies[value.buddy]
+      const label = screenName(value.buddy)
       const [{ value: index = 0 }, { value: comment }, png] = await Promise.all([
         $.state.get(caption),
         $.state.get(speech),
@@ -471,7 +478,7 @@ export const register: Register = (on, options) => {
         <Box gap={1} justifyContent="flex-end" alignItems="center">
           <Box flexDirection="column" alignItems="flex-end">
             <Text color={buddy.color} weight="semibold">
-              {buddy.name}
+              {label}
             </Text>
             {quip ? (
               <Text italic>{quip}</Text>
@@ -479,7 +486,7 @@ export const register: Register = (on, options) => {
               !value.muted && <Text dimColor>{pool[index % pool.length]!}</Text>
             )}
           </Box>
-          {png && <Svg source={framed(png)} alt={buddy.name} width={64} height={64} />}
+          {png && <Svg source={framed(png)} alt={label} width={64} height={64} />}
         </Box>
       )
     }
@@ -502,6 +509,7 @@ export const register: Register = (on, options) => {
 
     const { Box, Image, Text } = $.ui.resolve(e)
     const buddy = homies[value.buddy]
+    const label = screenName(value.buddy)
     const fileName = value.buddy === 'pc' ? 'pc-principal.png' : value.buddy + '.png'
     const [{ value: index = 0 }, { value: comment }, png] = await Promise.all([
       $.state.get(caption),
@@ -542,11 +550,12 @@ export const register: Register = (on, options) => {
         <Box gap={1} width={maxColumns} justifyContent="flex-end" alignItems="center">
           {textWidth >= 13 && (
             <Box flexDirection="column" width={textWidth} alignItems="flex-end">
-              {words.length < rows && (
-                <Text color={buddy.color} weight="semibold">
-                  {buddy.name}
-                </Text>
-              )}
+              {words.length + wrap(label, textWidth).length <= rows &&
+                wrap(label, textWidth).map((part) => (
+                  <Text color={buddy.color} weight="semibold">
+                    {part}
+                  </Text>
+                ))}
               {words.length > 0
                 ? words.map((line) => <Text italic>{line}</Text>)
                 : !value.muted && <Text dimColor>{line}</Text>}
@@ -558,7 +567,7 @@ export const register: Register = (on, options) => {
               source={{ png: (frame?.png ?? png)! }}
               columns={width}
               rows={rows}
-              alt={buddy.name}
+              alt={label}
             />
           )}
         </Box>
@@ -568,16 +577,15 @@ export const register: Register = (on, options) => {
     const width = rows * 2
     const labeled = maxColumns >= (png ? width + 14 : 13)
     const labelWidth = Math.min(16, maxColumns - (png ? width + 1 : 0))
-    const shortName =
-      value.buddy === 'pc' ? 'PC' : value.buddy === 'sahur' ? 'Sahur' : buddy.name.split(' ')[0]!
-    const alt = buddy.name.length <= width ? buddy.name : shortName.slice(0, width)
     return (
       <Box alignItems="center" gap={1}>
         {labeled && (
           <Box flexDirection="column" alignItems="flex-end" width={labelWidth}>
-            <Text color={buddy.color} weight="semibold">
-              {buddy.name.length <= labelWidth ? buddy.name : shortName}
-            </Text>
+            {wrap(label, labelWidth).map((part) => (
+              <Text color={buddy.color} weight="semibold">
+                {part}
+              </Text>
+            ))}
             {!value.muted && wrap(line, labelWidth).map((part) => <Text dimColor>{part}</Text>)}
           </Box>
         )}
@@ -589,7 +597,7 @@ export const register: Register = (on, options) => {
                 source={{ png: (frame?.png ?? png)! }}
                 columns={width}
                 rows={rows === 4 ? 6 : 4}
-                alt={alt}
+                alt={label}
               />
             </Box>
           </Box>
@@ -599,10 +607,10 @@ export const register: Register = (on, options) => {
             source={{ png: frame?.png ?? png }}
             columns={width}
             rows={rows}
-            alt={alt}
+            alt={label}
           />
         ) : (
-          !labeled && <Text color={buddy.color}>{alt}</Text>
+          !labeled && <Text color={buddy.color}>{label}</Text>
         )}
         {bubble}
       </Box>

@@ -89,7 +89,7 @@ test('a saved hidden buddy never appears during startup', async ($, on) => {
   await $.session.start(start)
   expect(await ui.find({ type: 'Text' })).toBeUndefined()
   await $.command.run(command('on'))
-  expect(await ui.find({ text: 'Morty Smith' })).toBeDefined()
+  expect(await ui.find({ text: 'Morty' })).toBeDefined()
   await ui.unmount()
 })
 
@@ -219,7 +219,7 @@ test('a buddy or flag changed in another session shows up here within a second',
   const { disk, clock } = setup(on, '{"buddy":"morty"}')
   await $.session.start(start)
   const ui = await $.ui.mount(cell)
-  expect(await ui.find({ text: 'Morty Smith' })).toBeDefined()
+  expect(await ui.find({ text: 'Morty' })).toBeDefined()
   await clock.advance(1000)
   const other = async (text: string) => {
     disk.saved = text
@@ -227,10 +227,10 @@ test('a buddy or flag changed in another session shows up here within a second',
     await clock.advance(1000)
   }
   await other('{"buddy":"rick"}')
-  expect(await ui.find({ text: 'Rick Sanchez' })).toBeDefined()
+  expect(await ui.find({ text: 'Rick' })).toBeDefined()
   // Half a write is ignored, and the finished one is still noticed.
   await other('{"bud')
-  expect(await ui.find({ text: 'Rick Sanchez' })).toBeDefined()
+  expect(await ui.find({ text: 'Rick' })).toBeDefined()
   disk.saved = '{"buddy":"gary","muted":true}'
   await clock.advance(1000)
   expect(await ui.find({ text: 'Gary' })).toBeDefined()
@@ -240,7 +240,7 @@ test('a buddy or flag changed in another session shows up here within a second',
   // A choice made here wins and is not reverted by the next check.
   await $.command.run(command('randy'))
   await clock.advance(3000)
-  expect(await ui.find({ text: 'Randy Marsh' })).toBeDefined()
+  expect(await ui.find({ text: 'Randy' })).toBeDefined()
   expect(JSON.parse(disk.saved).buddy).toBe('randy')
   await ui.unmount()
 })
@@ -257,16 +257,16 @@ test('a shell override follows other sessions only after picking a buddy itself'
   disk.saved = '{"buddy":"rick"}'
   disk.version++
   await clock.advance(1000)
-  expect(await ui.find({ text: 'Rick Sanchez' })).toBeDefined()
+  expect(await ui.find({ text: 'Rick' })).toBeDefined()
   await ui.unmount()
 })
 
 test('a draw before session.start already shows the saved buddy, never the default', async ($, on) => {
   setup(on, '{"buddy":"morty"}')
   const ui = await $.ui.mount(cell)
-  expect(await ui.find({ text: 'Morty Smith' })).toBeDefined()
+  expect(await ui.find({ text: 'Morty' })).toBeDefined()
   expect(await ui.find({ text: 'Towelie' })).toBeUndefined()
   await $.session.start(start)
-  expect(await ui.find({ text: 'Morty Smith' })).toBeDefined()
+  expect(await ui.find({ text: 'Morty' })).toBeDefined()
   await ui.unmount()
 })

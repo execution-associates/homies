@@ -114,7 +114,7 @@ test('a dance swaps the image, a held pose stays put, and switching cancels play
   await clock.advance(20000)
   // Randy may start an independent reaction. Only the previous player's frames must stop.
   expect(swapped.slice(count).every((key) => key.startsWith('clip-randy-'))).toBe(true)
-  expect(await ui.find({ text: 'Randy Marsh' })).toBeDefined()
+  expect(await ui.find({ text: 'Randy' })).toBeDefined()
   await ui.unmount()
 })
 
@@ -203,7 +203,8 @@ for (const name of ['gary', 'sahur', 'plankton']) {
     expect(swapped.length).toBeGreaterThan(0)
     expect(loaded.filter((path) => path.endsWith(`/${name}-reactions.json`))).toHaveLength(1)
     expect(['blink', 'look']).toContain(motions.at(-2))
-    expect(await ui.findAll({ type: 'Text' })).toHaveLength(1)
+    // Sahur's whole name takes two rows.
+    expect(await ui.findAll({ type: 'Text' })).toHaveLength(name === 'sahur' ? 2 : 1)
     await ui.unmount()
   })
 }
