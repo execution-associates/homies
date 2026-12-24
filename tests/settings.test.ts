@@ -29,10 +29,11 @@ const cell = {
 function setup(on: Parameters<TestBody>[1], saved = '', override = '', apiKey = '') {
   const clock = mock.clock(on)
   mock.env(on, { HOME: '/home/test', HOMIES_CHARACTER: override })
-  const disk = { saved, writes: 0, version: saved ? 1 : 0, conflict: false, listed: 0 }
+  const disk = { saved, writes: 0, version: saved ? 1 : 0, conflict: false, listed: 0, immediate: false }
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', (_, e) => {
     disk.listed++
+    disk.immediate = e.immediate === true
     return { value: { command: e.name } }
   })
   on('fs.exists', (_, e) => ({ value: e.path === path && disk.version !== 0 }))
@@ -279,6 +280,8 @@ test('the first draw lists a working command while session.start is still held u
   const ui = await $.ui.mount(cell)
   await ui.find({ text: 'Morty' })
   expect(disk.listed).toBe(1)
+  // Typed while Claude works, it runs at once instead of after the turn.
+  expect(disk.immediate).toBe(true)
   expect((await $.command.run(command('list'))).text).toContain('✓  5  Morty Smith')
   await $.command.run(command('local'))
   expect((await $.command.run(command('gary'))).text).toMatch(/Gary.*Muted/)

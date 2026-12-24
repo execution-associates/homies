@@ -250,6 +250,8 @@ function enlist($: EngineInterface) {
     aliases: ['park', 'portal'],
     description: 'Switch homies or use /homies list to see all eleven.',
     argumentHint: '[list | character | random | react | pc-dance | say | off | help]',
+    // Without this, a command typed while Claude works waits for the whole turn to end.
+    immediate: true,
   })
 }
 
